@@ -15,7 +15,7 @@ public class UpdateResult
 public static class UpdateService
 {
     public const string Repo = "YasserDivaR/DNSphere";
-    public const string CurrentVersion = "2026.11.0";
+    public const string CurrentVersion = "2026.12.0";
 
     public static string ReleasesPage => "https://github.com/" + Repo + "/releases/latest";
 

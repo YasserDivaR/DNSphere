@@ -1,8 +1,10 @@
+using System.Reflection;
+
 namespace DNSphere;
 
 public partial class AboutForm : ReaLTaiizor.Forms.MaterialForm
 {
-    private const string AppVersion = "2026.11";
+    private const string AppVersion = "2026.12";
     private const string Slogan = "Ignite Your Network. Discover. Analyze. Optimize.";
     private Action _pinLabels;
 
@@ -133,7 +135,7 @@ public partial class AboutForm : ReaLTaiizor.Forms.MaterialForm
         {
             System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(lblSite.Text) { UseShellExecute = true });
         }
-        catch { }
+        catch {  }
     }
 
     protected override void OnPaint(PaintEventArgs e)

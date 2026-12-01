@@ -14,7 +14,7 @@
     <AssemblyName>DNSphere</AssemblyName>
     <Product>DNSphere</Product>
     <AssemblyTitle>DNSphere</AssemblyTitle>
-    <Version>2026.11.0</Version>
+    <Version>2026.12.0</Version>
     <ApplicationIcon>DNSphere.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <SuppressTfmSupportBuildWarnings>true</SuppressTfmSupportBuildWarnings>
