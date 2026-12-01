@@ -2,10 +2,6 @@ using System.Drawing.Drawing2D;
 
 namespace DNSphere;
 
-/// <summary>
-/// نوار اسکرول باریک و گرد که دقیقا روی نوار اسکرول پیش‌فرض (خاکستری) ویندوز می‌نشیند
-/// و آن را می‌پوشاند. باید با Attach به یک FlowLayoutPanel (با AutoScroll) وصل شود.
-/// </summary>
 public class ModernScrollBar : Control
 {
     private FlowLayoutPanel _flow;
@@ -15,7 +11,9 @@ public class ModernScrollBar : Control
     private int _dragOffset;
     private int _lastPos = -1, _lastContent = -1, _lastView = -1;
 
-    public Color ThumbColor { get; set; } = Color.FromArgb(37, 99, 235);
+    public ThemeRole Role { get; set; } = ThemeRole.Adapters;
+
+    private Color ThumbColor => ThemeManager.Current.Accent(Role);
 
     public ModernScrollBar()
     {
@@ -25,7 +23,6 @@ public class ModernScrollBar : Control
         Cursor = Cursors.Default;
         _timer.Tick += (s, e) =>
         {
-            // وقتی اسکرول لازم نیست، نوار مخفی می‌شود تا روی کارت‌ها (سمت راست لیست) را نپوشاند
             bool show = TryMetrics(out _, out _, out _, out _);
             if (Visible != show)
             {
@@ -36,7 +33,6 @@ public class ModernScrollBar : Control
         };
     }
 
-    /// <summary>اتصال به لیست؛ نوار خودش را کنار (روی) نوار پیش‌فرض آن قرار می‌دهد.</summary>
     public void Attach(FlowLayoutPanel flow)
     {
         _flow = flow;
@@ -46,7 +42,7 @@ public class ModernScrollBar : Control
         flow.SizeChanged += (s, e) => Reposition();
         flow.LocationChanged += (s, e) => Reposition();
         Reposition();
-        Visible = false;   // تا زمانی که لیست واقعا اسکرول نیاز داشته باشد مخفی است
+        Visible = false;
         _timer.Start();
     }
 
@@ -100,7 +96,7 @@ public class ModernScrollBar : Control
     protected override void OnPaint(PaintEventArgs e)
     {
         var g = e.Graphics;
-        // رنگ زمینه‌ی لیست؛ نوار پیش‌فرض را کاملا می‌پوشاند
+
         g.Clear(_flow?.BackColor ?? Parent?.BackColor ?? SystemColors.Control);
 
         if (!TryMetrics(out int content, out int view, out int pos, out int maxPos)) return;
@@ -134,7 +130,6 @@ public class ModernScrollBar : Control
         }
         else
         {
-            // کلیک روی مسیر: یک صفحه بالا یا پایین
             ScrollTo(pos + (e.Y < thumb.Y ? -view : view) * 9 / 10, maxPos);
         }
         Invalidate();

@@ -19,10 +19,9 @@ public class AdapterInfo
     public string Ipv4 { get; set; }
     public string Dns { get; set; }
 
-    /// <summary>آدرس‌های DNS تنظیم‌شده (دستی، وگرنه DHCP)؛ خالی یعنی تنظیم نشده</summary>
     public List<string> DnsServers { get; set; } = new();
+    public bool IsStaticDns { get; set; }
 
-    /// <summary>کارت فعال که گیتوی دارد (به اینترنت/شبکه وصل است)</summary>
     public bool IsConnected => IsUp && HasGateway;
 }
 
@@ -30,7 +29,6 @@ public static class NetworkHelper
 {
     private const string NetClassGuid = "{4D36E972-E325-11CE-BFC1-08002BE10318}";
 
-    // برای بررسی اینکه دستگاه واقعا روی سیستم حاضر است (نه کارت فراموش‌شده‌ی قبلی)
     [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)]
     private static extern int CM_Locate_DevNodeW(out uint devInst, string deviceId, uint flags);
 
@@ -40,11 +38,6 @@ public static class NetworkHelper
         "wintun", "wireguard", "openvpn", "loopback", "npcap", "wan miniport"
     };
 
-    /// <summary>
-    /// همه‌ی کارت‌های شبکه‌ی فیزیکی و واقعی، چه فعال و چه غیرفعال.
-    /// لیست از رجیستری ویندوز (Network Connections) خوانده می‌شود، چون کارت‌های
-    /// غیرفعال (Disable) در NetworkInterface.GetAllNetworkInterfaces دیده نمی‌شوند.
-    /// </summary>
     public static List<AdapterInfo> GetPhysicalAdapters()
     {
         var result = new List<AdapterInfo>();
@@ -105,13 +98,12 @@ public static class NetworkHelper
                     IsWireless = t == NetworkInterfaceType.Wireless80211 || wirelessByRegistry,
                     Ipv4 = ipv4,
                     Dns = GetConfiguredDns(id, dns),
-                    DnsServers = GetDnsServers(id)
+                    DnsServers = GetDnsServers(id),
+                    IsStaticDns = HasStaticDns(id)
                 });
             }
             else
             {
-                // کارت غیرفعال (Disable) که در لیست NetworkInterface نیست؛
-                // فقط اگر دستگاه واقعا روی سیستم حاضر باشد نمایش داده می‌شود
                 if (!IsDevicePresent(pnp)) continue;
 
                 result.Add(new AdapterInfo
@@ -125,7 +117,8 @@ public static class NetworkHelper
                     IsWireless = wirelessByRegistry || wirelessByName,
                     Ipv4 = "-",
                     Dns = GetConfiguredDns(id, null),
-                    DnsServers = GetDnsServers(id)
+                    DnsServers = GetDnsServers(id),
+                    IsStaticDns = HasStaticDns(id)
                 });
             }
         }
@@ -137,10 +130,6 @@ public static class NetworkHelper
             .ToList();
     }
 
-    /// <summary>
-    /// DNS تنظیم‌شده برای کارت، مستقیم از رجیستری (حتی اگر کارت غیرفعال باشد):
-    /// اول DNS دستی (Static)، بعد DNS دریافتی از DHCP.
-    /// </summary>
     private static string GetConfiguredDns(string id, string liveFallback)
     {
         try
@@ -159,7 +148,17 @@ public static class NetworkHelper
         return string.IsNullOrEmpty(liveFallback) ? "-" : liveFallback;
     }
 
-    /// <summary>فقط آدرس‌های IPv4 تنظیم‌شده: اول دستی، بعد DHCP</summary>
+    private static bool HasStaticDns(string id)
+    {
+        try
+        {
+            using var k = Registry.LocalMachine.OpenSubKey(
+                $@"SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces\{id}");
+            return SplitDns(k?.GetValue("NameServer") as string).Count > 0;
+        }
+        catch { return false; }
+    }
+
     private static List<string> GetDnsServers(string id)
     {
         try
@@ -177,15 +176,14 @@ public static class NetworkHelper
         (s ?? "").Split(new[] { ',', ' ', ';' }, StringSplitOptions.RemoveEmptyEntries)
                  .Select(x => x.Trim()).Where(x => x.Length > 0).ToList();
 
-    /// <summary>کارت‌های واقعی PCI/USB/... فیزیکی‌اند؛ مجازی، نرم‌افزاری و بلوتوث حذف می‌شوند.</summary>
     private static bool IsPhysicalPnp(string pnp)
     {
         pnp = pnp.ToUpperInvariant();
-        if (pnp.StartsWith("ROOT\\")) return false;     // درایورهای مجازی (VMware, VPN, TAP, ...)
-        if (pnp.StartsWith("SWD\\")) return false;      // دستگاه‌های نرم‌افزاری
-        if (pnp.StartsWith("BTH")) return false;        // بلوتوث (BTH\ و BTHENUM\)
-        if (pnp.StartsWith("VMBUS\\")) return false;    // Hyper-V
-        if (pnp.StartsWith("VMS")) return false;        // Hyper-V Virtual Switch
+        if (pnp.StartsWith("ROOT\\")) return false;
+        if (pnp.StartsWith("SWD\\")) return false;
+        if (pnp.StartsWith("BTH")) return false;
+        if (pnp.StartsWith("VMBUS\\")) return false;
+        if (pnp.StartsWith("VMS")) return false;
         if (pnp.StartsWith("{")) return false;
         return true;
     }
@@ -194,7 +192,6 @@ public static class NetworkHelper
     {
         try
         {
-            // flags = 0 یعنی فقط دستگاه‌های موجود (نه فانتوم)
             return CM_Locate_DevNodeW(out _, pnp, 0) == 0;
         }
         catch
@@ -203,7 +200,6 @@ public static class NetworkHelper
         }
     }
 
-    /// <summary>نام درایور هر کارت (مثلا Realtek PCIe GbE Family Controller) از رجیستری</summary>
     private static Dictionary<string, string> ReadDriverDescriptions()
     {
         var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -226,8 +222,7 @@ public static class NetworkHelper
         return map;
     }
 
-    /// <summary>تنظیم DNS با netsh. اگر servers خالی باشد، DNS خودکار (DHCP) می‌شود.</summary>
-    public static (bool ok, string message) SetDns(AdapterInfo adapter, string[] servers)
+    public static (bool ok, Func<string> message) SetDns(AdapterInfo adapter, string[] servers)
     {
         try
         {
@@ -243,11 +238,12 @@ public static class NetworkHelper
                     RunNetsh($"interface ipv4 add dnsservers name=\"{name}\" address={servers[i]} index={i + 1} validate=no");
             }
             FlushDns();
-            return (true, "DNS با موفقیت تنظیم شد.");
+            return (true, () => L.T("netOk"));
         }
         catch (Exception ex)
         {
-            return (false, "خطا در تنظیم DNS: " + ex.Message);
+            string detail = ex.Message;
+            return (false, () => L.T("netErr") + detail);
         }
     }
 
@@ -267,8 +263,7 @@ public static class NetworkHelper
             throw new Exception(output.Trim());
     }
 
-    /// <summary>پاک‌سازی کش DNS ویندوز (ipconfig /flushdns) با گزارش نتیجه</summary>
-    public static (bool ok, string message) FlushDnsCache()
+    public static (bool ok, Func<string> message) FlushDnsCache()
     {
         try
         {
@@ -278,15 +273,17 @@ public static class NetworkHelper
                 UseShellExecute = false
             };
             using var p = Process.Start(psi);
-            if (p == null) return (false, "اجرای ipconfig ممکن نشد.");
-            if (!p.WaitForExit(5000)) return (false, "پاک‌سازی کش DNS بیش از حد طول کشید.");
-            return p.ExitCode == 0
-                ? (true, "کش DNS با موفقیت پاک‌سازی شد (Flush DNS).")
-                : (false, "پاک‌سازی کش DNS ناموفق بود (کد " + p.ExitCode + ").");
+            if (p == null) return (false, () => L.T("ipconfigFail"));
+            if (!p.WaitForExit(5000)) return (false, () => L.T("flushTimeout"));
+            int code = p.ExitCode;
+            return code == 0
+                ? (true, () => L.T("flushOk"))
+                : (false, () => L.F("flushFail", code));
         }
         catch (Exception ex)
         {
-            return (false, "خطا در پاک‌سازی کش DNS: " + ex.Message);
+            string detail = ex.Message;
+            return (false, () => L.T("flushError") + detail);
         }
     }
 

@@ -15,6 +15,8 @@ partial class MainForm
         pnlBody = new BodyPanel();
         pnlBottom = new SolidPanel();
         pnlAbout = new SolidPanel();
+        pnlTheme = new SolidPanel();
+        themePicker = new ThemePicker();
         lblAdapters = new Label();
         frameAdapters = new BoxPanel();
         flowAdapters = new ThemeFlowPanel();
@@ -33,6 +35,10 @@ partial class MainForm
         btnManage = new IconButton();
         btnAbout = new IconButton();
         btnApply = new IconButton();
+        btnRestore = new IconButton();
+        btnBest = new IconButton();
+        btnLang = new IconButton();
+        txtSearch = new SearchBox();
         statusStrip = new StatusStrip();
         lblStatusIcon = new ToolStripStatusLabel();
         lblStatus = new ToolStripStatusLabel();
@@ -40,15 +46,13 @@ partial class MainForm
         boxActions.SuspendLayout();
         SuspendLayout();
 
-        // ---------- بدنه (زیر نوار عنوان Material) ----------
         pnlBody.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
         pnlBody.Location = new Point(2, 64);
         pnlBody.Size = new Size(968, 752);
         pnlBody.TabIndex = 0;
 
-        // ---------- سربرگ: شعار برنامه + دکمه درباره ----------
         btnAbout.Anchor = AnchorStyles.Left | AnchorStyles.Top;
-        btnAbout.AccentColor = Color.FromArgb(63, 81, 181);
+        btnAbout.Role = ThemeRole.Primary;
         btnAbout.Radius = 15;
         btnAbout.Glyph = Icons.Info;
         btnAbout.Text = "درباره";
@@ -57,102 +61,137 @@ partial class MainForm
         btnAbout.TabIndex = 7;
         btnAbout.Click += btnAbout_Click;
 
-        // نوار پایین: دکمه‌ی درباره (چپ) + نوار وضعیت
         pnlBottom.Dock = DockStyle.Bottom;
         pnlBottom.Height = 42;
-        pnlBottom.FillColor = Color.FromArgb(224, 233, 250);
+        pnlBottom.Role = ThemeRole.Bar;
 
         pnlAbout.Dock = DockStyle.Left;
-        pnlAbout.Width = 128;
-        pnlAbout.FillColor = Color.FromArgb(224, 233, 250);
+        pnlAbout.Width = 204;
+        pnlAbout.Role = ThemeRole.Bar;
 
+        pnlTheme.Dock = DockStyle.Right;
+        pnlTheme.Width = 240;
+        pnlTheme.Role = ThemeRole.Bar;
 
-        // ---------- کارت‌های شبکه ----------
+        themePicker.Dock = DockStyle.Fill;
+        themePicker.TabIndex = 8;
+
         lblAdapters.AutoSize = false;
         lblAdapters.RightToLeft = RightToLeft.Yes;
-        lblAdapters.TextAlign = ContentAlignment.MiddleLeft;   // در حالت RTL، MiddleLeft یعنی سمت راست
-        lblAdapters.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-        lblAdapters.Size = new Size(758, 24);
+        lblAdapters.TextAlign = ContentAlignment.MiddleLeft;
+        lblAdapters.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        lblAdapters.Size = new Size(252, 24);
         lblAdapters.BackColor = Color.Transparent;
         lblAdapters.ForeColor = Color.FromArgb(91, 75, 200);
-        lblAdapters.Location = new Point(194, 12);
+        lblAdapters.Location = new Point(700, 11);
         lblAdapters.Text = "کارت‌های شبکه";
 
-        // قاب مدرن دور لیست کارت‌های شبکه (آبی)
         frameAdapters.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-        frameAdapters.FillColor = Color.FromArgb(240, 245, 255);
-        frameAdapters.BorderColor = Color.FromArgb(191, 207, 240);
+        frameAdapters.Role = ThemeRole.Adapters;
         frameAdapters.Radius = 16;
-        frameAdapters.Location = new Point(16, 40);
-        frameAdapters.Size = new Size(936, 262);
+        frameAdapters.Location = new Point(16, 52);
+        frameAdapters.Size = new Size(936, 250);
         frameAdapters.TabIndex = 0;
 
         flowAdapters.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
         flowAdapters.AutoScroll = true;
-        flowAdapters.FillColor = Color.FromArgb(240, 245, 255);   // همان رنگ قاب
         flowAdapters.FlowDirection = FlowDirection.TopDown;
         flowAdapters.WrapContents = false;
         flowAdapters.Padding = new Padding(4, 8, 0, 0);
         flowAdapters.Location = new Point(12, 6);
-        flowAdapters.Size = new Size(924, 250);
+        flowAdapters.Size = new Size(924, 238);
         flowAdapters.TabIndex = 0;
 
-        // ---------- لیست DNS ----------
         lblDnsList.AutoSize = false;
         lblDnsList.RightToLeft = RightToLeft.Yes;
         lblDnsList.TextAlign = ContentAlignment.MiddleLeft;
         lblDnsList.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-        lblDnsList.Size = new Size(150, 24);
+        lblDnsList.Size = new Size(114, 24);
         lblDnsList.BackColor = Color.Transparent;
         lblDnsList.ForeColor = Color.FromArgb(13, 148, 136);
-        lblDnsList.Location = new Point(802, 320);
+        lblDnsList.Location = new Point(838, 320);
         lblDnsList.Text = "DNSهای عمومی";
 
         btnDnsRefresh.Anchor = AnchorStyles.Top | AnchorStyles.Left;
-        btnDnsRefresh.AccentColor = Color.FromArgb(13, 148, 136);
         btnDnsRefresh.Primary = true;
+        btnDnsRefresh.Role = ThemeRole.Dns;
         btnDnsRefresh.Radius = 17;
         btnDnsRefresh.Glyph = Icons.Download;
         btnDnsRefresh.Text = "بروزرسانی لیست DNS";
         btnDnsRefresh.Location = new Point(16, 314);
-        btnDnsRefresh.Size = new Size(190, 36);
+        btnDnsRefresh.Size = new Size(172, 36);
         btnDnsRefresh.TabIndex = 1;
         btnDnsRefresh.Click += btnDnsRefresh_Click;
 
         btnPingAll.Anchor = AnchorStyles.Top | AnchorStyles.Left;
-        btnPingAll.AccentColor = Color.FromArgb(13, 148, 136);
         btnPingAll.Primary = false;
+        btnPingAll.Role = ThemeRole.Dns;
         btnPingAll.Radius = 17;
         btnPingAll.Glyph = Icons.Speed;
         btnPingAll.Text = "پینگ همه و مرتب‌سازی";
-        btnPingAll.Location = new Point(214, 314);
-        btnPingAll.Size = new Size(206, 36);
+        btnPingAll.Location = new Point(196, 314);
+        btnPingAll.Size = new Size(178, 36);
         btnPingAll.TabIndex = 2;
         btnPingAll.Click += btnPingAll_Click;
 
         btnManage.Anchor = AnchorStyles.Top | AnchorStyles.Left;
-        btnManage.AccentColor = Color.FromArgb(13, 148, 136);
         btnManage.Primary = false;
+        btnManage.Role = ThemeRole.Dns;
         btnManage.Radius = 17;
         btnManage.Glyph = Icons.Edit;
         btnManage.Text = "مدیریت لیست";
-        btnManage.Location = new Point(428, 314);
-        btnManage.Size = new Size(150, 36);
+        btnManage.Location = new Point(382, 314);
+        btnManage.Size = new Size(140, 36);
         btnManage.TabIndex = 8;
         btnManage.Click += btnManage_Click;
 
-        // قاب مدرن دور لیست DNSها (سبز-آبی)
+        btnBest.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+        btnBest.Primary = false;
+        btnBest.Role = ThemeRole.Dns;
+        btnBest.Radius = 17;
+        btnBest.Glyph = "\uE734";
+        btnBest.Text = "بهترین DNS";
+        btnBest.Location = new Point(530, 314);
+        btnBest.Size = new Size(120, 36);
+        btnBest.TabIndex = 9;
+        btnBest.Click += btnBest_Click;
+
+        txtSearch.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+        txtSearch.Location = new Point(658, 314);
+        txtSearch.Size = new Size(168, 36);
+        txtSearch.TabIndex = 10;
+        txtSearch.TextChanged += txtSearch_TextChanged;
+
+        btnRestore.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+        btnRestore.Primary = false;
+        btnRestore.Role = ThemeRole.Adapters;
+        btnRestore.Radius = 17;
+        btnRestore.Glyph = Icons.Restore;
+        btnRestore.Text = "بازگشت DNS قبلی";
+        btnRestore.Location = new Point(144, 5);
+        btnRestore.Size = new Size(120, 36);
+        btnRestore.TabIndex = 11;
+        btnRestore.Click += btnRestore_Click;
+
+        btnLang.Anchor = AnchorStyles.Left | AnchorStyles.Top;
+        btnLang.Role = ThemeRole.Primary;
+        btnLang.Radius = 15;
+        btnLang.Text = "EN";
+        btnLang.Location = new Point(126, 5);
+        btnLang.Size = new Size(62, 32);
+        btnLang.TabIndex = 12;
+        btnLang.Click += btnLang_Click;
+
         frameDns.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-        frameDns.FillColor = Color.FromArgb(235, 248, 246);
-        frameDns.BorderColor = Color.FromArgb(168, 222, 214);
+        frameDns.Role = ThemeRole.Dns;
         frameDns.Radius = 16;
         frameDns.Location = new Point(16, 358);
         frameDns.Size = new Size(936, 198);
         frameDns.TabIndex = 3;
 
         flowDns.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+        flowDns.Role = ThemeRole.Dns;
         flowDns.AutoScroll = true;
-        flowDns.FillColor = Color.FromArgb(235, 248, 246);        // همان رنگ قاب
         flowDns.FlowDirection = FlowDirection.LeftToRight;
         flowDns.WrapContents = true;
         flowDns.Padding = new Padding(4, 8, 0, 0);
@@ -160,21 +199,19 @@ partial class MainForm
         flowDns.Size = new Size(924, 186);
         flowDns.TabIndex = 0;
 
-        // ---------- جعبه‌ی عملیات پایین ----------
         boxActions.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-        boxActions.FillColor = Color.FromArgb(243, 239, 255);        // بنفش روشن
-        boxActions.BorderColor = Color.FromArgb(205, 193, 243);
+        boxActions.Role = ThemeRole.Actions;
         boxActions.Radius = 16;
         boxActions.Location = new Point(16, 566);
         boxActions.Size = new Size(936, 134);
         boxActions.TabIndex = 4;
 
-        txtDns1.Hint = "DNS اول (Preferred)";
+        txtDns1.Hint = "Preferred DNS";
         txtDns1.Location = new Point(16, 14);
         txtDns1.Size = new Size(250, 48);
         txtDns1.TabIndex = 0;
 
-        txtDns2.Hint = "DNS دوم (Alternate)";
+        txtDns2.Hint = "Alternate DNS";
         txtDns2.Location = new Point(282, 14);
         txtDns2.Size = new Size(250, 48);
         txtDns2.TabIndex = 1;
@@ -186,15 +223,14 @@ partial class MainForm
         btnDefault.TabIndex = 2;
         btnDefault.Click += btnDefault_Click;
 
-        // دکمه‌ی بروزرسانی کارت‌ها: بالا، سمت چپ بخش کارت‌های شبکه (هم‌رنگ کارت‌های شبکه)
         btnRefresh.Anchor = AnchorStyles.Top | AnchorStyles.Left;
-        btnRefresh.AccentColor = Color.FromArgb(37, 99, 235);
         btnRefresh.Primary = false;
-        btnRefresh.Radius = 14;
+        btnRefresh.Role = ThemeRole.Adapters;
+        btnRefresh.Radius = 17;
         btnRefresh.Glyph = Icons.Refresh;
         btnRefresh.Text = "بروزرسانی لیست";
-        btnRefresh.Location = new Point(16, 6);
-        btnRefresh.Size = new Size(170, 30);
+        btnRefresh.Location = new Point(16, 5);
+        btnRefresh.Size = new Size(120, 36);
         btnRefresh.TabIndex = 3;
         btnRefresh.Click += btnRefresh_Click;
 
@@ -220,14 +256,13 @@ partial class MainForm
         btnApply.TabIndex = 5;
         btnApply.Click += btnApply_Click;
 
-        // ---------- نوار وضعیت (StatusBar) پایین فرم ----------
         statusStrip.Dock = DockStyle.Fill;
         statusStrip.AutoSize = false;
         statusStrip.SizingGrip = false;
         statusStrip.GripStyle = ToolStripGripStyle.Hidden;
         statusStrip.RightToLeft = RightToLeft.Yes;
-        statusStrip.Padding = new Padding(28, 4, 28, 4);
-        // در حالت RTL اولین آیتم سمت راست قرار می‌گیرد: اول آیکون، بعد متن
+        statusStrip.Padding = new Padding(28, 3, 28, 9);
+
         statusStrip.Items.Add(lblStatusIcon);
         statusStrip.Items.Add(lblStatus);
         statusStrip.TabIndex = 6;
@@ -235,14 +270,11 @@ partial class MainForm
         lblStatusIcon.Margin = new Padding(0, 3, 8, 2);
         lblStatusIcon.Text = "";
 
-        // Spring: برچسب کل عرض نوار را می‌گیرد. در حالت RightToLeft مقدار MiddleLeft
-        // متن را در سمت راست نمایش می‌دهد (WinForms تراز را در RTL آینه می‌کند).
         lblStatus.Spring = true;
         lblStatus.RightToLeft = RightToLeft.Yes;
         lblStatus.TextAlign = ContentAlignment.MiddleLeft;
         lblStatus.Text = "";
 
-        // ---------- فرم ----------
         AutoScaleMode = AutoScaleMode.None;
         ClientSize = new Size(972, 818);
         MinimumSize = new Size(972, 804);
@@ -257,6 +289,7 @@ partial class MainForm
         boxActions.Controls.Add(btnApply);
 
         pnlBody.Controls.Add(btnRefresh);
+        pnlBody.Controls.Add(btnRestore);
         pnlBody.Controls.Add(lblAdapters);
         frameAdapters.Controls.Add(flowAdapters);
         frameDns.Controls.Add(flowDns);
@@ -265,12 +298,17 @@ partial class MainForm
         pnlBody.Controls.Add(lblDnsList);
         pnlBody.Controls.Add(btnPingAll);
         pnlBody.Controls.Add(btnManage);
+        pnlBody.Controls.Add(btnBest);
+        pnlBody.Controls.Add(txtSearch);
         pnlBody.Controls.Add(btnDnsRefresh);
         pnlBody.Controls.Add(frameDns);
         pnlBody.Controls.Add(boxActions);
         pnlAbout.Controls.Add(btnAbout);
-        pnlBottom.Controls.Add(statusStrip);   // اول Fill
-        pnlBottom.Controls.Add(pnlAbout);      // بعد Left تا اول جای خودش را بگیرد
+        pnlAbout.Controls.Add(btnLang);
+        pnlBottom.Controls.Add(statusStrip);
+        pnlTheme.Controls.Add(themePicker);
+        pnlBottom.Controls.Add(pnlAbout);
+        pnlBottom.Controls.Add(pnlTheme);
         pnlBody.Controls.Add(pnlBottom);
 
         Controls.Add(pnlBody);
@@ -289,6 +327,8 @@ partial class MainForm
     private Label lblAdapters;
     private SolidPanel pnlBottom;
     private SolidPanel pnlAbout;
+    private SolidPanel pnlTheme;
+    private ThemePicker themePicker;
     private ThemeFlowPanel flowAdapters;
     private Label lblDnsList;
     private IconButton btnPingAll;
@@ -303,6 +343,10 @@ partial class MainForm
     private IconButton btnManage;
     private IconButton btnAbout;
     private IconButton btnApply;
+    private IconButton btnRestore;
+    private IconButton btnBest;
+    private IconButton btnLang;
+    private SearchBox txtSearch;
     private StatusStrip statusStrip;
     private ToolStripStatusLabel lblStatusIcon;
     private ToolStripStatusLabel lblStatus;

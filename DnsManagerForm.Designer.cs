@@ -15,6 +15,7 @@ partial class DnsManagerForm
         body = new BodyPanel();
         lblTitle = new Label();
         lblInfo = new Label();
+        txtSearch = new SearchBox();
         frame = new BoxPanel();
         flow = new ThemeFlowPanel();
         editBox = new BoxPanel();
@@ -39,23 +40,26 @@ partial class DnsManagerForm
         tblEdit.SuspendLayout();
         SuspendLayout();
 
-        // ---------- بدنه ----------
-        // زیر نوار عنوان Material (۶۴ پیکسل) و با حاشیه‌ی ۲ پیکسلی، مثل فرم اصلی
         body.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
         body.Location = new Point(2, 64);
         body.Size = new Size(680, 700);
         body.TabIndex = 0;
 
-        // ---------- متن‌های بالا (راست‌چین: در RTL مقدار MiddleLeft یعنی سمت راست) ----------
         lblTitle.AutoSize = false;
         lblTitle.RightToLeft = RightToLeft.Yes;
         lblTitle.TextAlign = ContentAlignment.MiddleLeft;
-        lblTitle.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+        lblTitle.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         lblTitle.BackColor = Color.Transparent;
         lblTitle.ForeColor = Color.FromArgb(13, 148, 136);
-        lblTitle.Location = new Point(20, 12);
-        lblTitle.Size = new Size(640, 26);
+        lblTitle.Location = new Point(280, 10);
+        lblTitle.Size = new Size(380, 26);
         lblTitle.Text = "لیست DNS شخصی شما";
+
+        txtSearch.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+        txtSearch.Location = new Point(20, 6);
+        txtSearch.Size = new Size(240, 32);
+        txtSearch.TabIndex = 4;
+        txtSearch.TextChanged += txtSearch_TextChanged;
 
         lblInfo.AutoSize = false;
         lblInfo.RightToLeft = RightToLeft.Yes;
@@ -67,18 +71,16 @@ partial class DnsManagerForm
         lblInfo.Size = new Size(640, 22);
         lblInfo.Text = "کارت‌هایی با آیکون شخص، شخصی‌اند. DNSهای آنلاین را برای ویرایش، با «افزودن» کپی کنید.";
 
-        // ---------- قاب لیست کارت‌ها ----------
         frame.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-        frame.FillColor = Color.FromArgb(235, 248, 246);
-        frame.BorderColor = Color.FromArgb(168, 222, 214);
+        frame.Role = ThemeRole.Dns;
         frame.Radius = 16;
         frame.Location = new Point(16, 68);
         frame.Size = new Size(648, 258);
         frame.TabIndex = 0;
 
         flow.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+        flow.Role = ThemeRole.Dns;
         flow.AutoScroll = true;
-        flow.FillColor = Color.FromArgb(235, 248, 246);
         flow.FlowDirection = FlowDirection.LeftToRight;
         flow.WrapContents = true;
         flow.Padding = new Padding(4, 8, 0, 0);
@@ -86,19 +88,16 @@ partial class DnsManagerForm
         flow.Size = new Size(636, 246);
         flow.TabIndex = 0;
 
-        // ---------- جعبه‌ی ویرایش (بنفش) ----------
         editBox.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-        editBox.FillColor = Color.FromArgb(243, 239, 255);
-        editBox.BorderColor = Color.FromArgb(205, 193, 243);
+        editBox.Role = ThemeRole.Actions;
         editBox.Radius = 16;
         editBox.Location = new Point(16, 338);
         editBox.Size = new Size(648, 262);
         editBox.TabIndex = 1;
 
-        // جدول ۶ ستونه‌ی هم‌عرض: هر فیلد ۳ ستون، هر دکمه ۲ ستون؛ پس لبه‌ها همیشه هم‌تراز می‌ماند
+        tblEdit.Role = ThemeRole.Actions;
         tblEdit.Dock = DockStyle.Fill;
-        // رنگ ثابت هم‌رنگ جعبه (نه Transparent): دکمه‌ها و فیلدها گوشه‌هایشان را با رنگ والد پاک می‌کنند
-        tblEdit.FillColor = Color.FromArgb(243, 239, 255);
+
         tblEdit.Padding = new Padding(16, 14, 16, 0);
         tblEdit.ColumnCount = 6;
         tblEdit.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 16.66667F));
@@ -114,7 +113,6 @@ partial class DnsManagerForm
         tblEdit.RowStyles.Add(new RowStyle(SizeType.Absolute, 56F));
         tblEdit.TabIndex = 0;
 
-        // فیلدها
         txtName.Dock = DockStyle.Fill;
         txtName.Hint = "نام (Name)";
         txtName.Glyph = Icons.Person;
@@ -137,11 +135,10 @@ partial class DnsManagerForm
         txtDns2.Margin = new Padding(8, 0, 0, 14);
         txtDns2.TabIndex = 3;
 
-        // دکمه‌ها: افزودن (راست) / ذخیره / حذف؛ Import و Export از چپ
         btnAdd.Dock = DockStyle.Fill;
         btnAdd.Glyph = Icons.Add;
         btnAdd.Primary = true;
-        btnAdd.AccentColor = Color.FromArgb(13, 148, 136);
+        btnAdd.Role = ThemeRole.Dns;
         btnAdd.Text = "افزودن";
         btnAdd.Margin = new Padding(11, 0, 0, 16);
         btnAdd.TabIndex = 4;
@@ -156,7 +153,7 @@ partial class DnsManagerForm
 
         btnDelete.Dock = DockStyle.Fill;
         btnDelete.Glyph = Icons.Delete;
-        btnDelete.AccentColor = Color.FromArgb(220, 38, 38);
+        btnDelete.Role = ThemeRole.Danger;
         btnDelete.Text = "حذف";
         btnDelete.Margin = new Padding(0, 0, 11, 16);
         btnDelete.TabIndex = 6;
@@ -186,7 +183,6 @@ partial class DnsManagerForm
         tblEdit.Controls.Add(btnImport, 0, 3); tblEdit.SetColumnSpan(btnImport, 2);
         tblEdit.Controls.Add(btnExport, 2, 3); tblEdit.SetColumnSpan(btnExport, 2);
 
-        // ---------- دکمه‌ی بستن (چسبیده به پایین، وسط) ----------
         btnClose.Anchor = AnchorStyles.Bottom;
         btnClose.Glyph = Icons.Check;
         btnClose.Text = "بستن";
@@ -196,14 +192,13 @@ partial class DnsManagerForm
         btnClose.TabIndex = 2;
         btnClose.Click += btnClose_Click;
 
-        // ---------- نوار وضعیت (هم‌سبک فرم اصلی) ----------
         statusStrip.Dock = DockStyle.Bottom;
         statusStrip.AutoSize = false;
         statusStrip.Height = 42;
         statusStrip.SizingGrip = false;
         statusStrip.GripStyle = ToolStripGripStyle.Hidden;
         statusStrip.RightToLeft = RightToLeft.Yes;
-        statusStrip.Padding = new Padding(28, 4, 28, 4);
+        statusStrip.Padding = new Padding(28, 3, 28, 9);
         statusStrip.Items.Add(lblStatusIcon);
         statusStrip.Items.Add(lblStatus);
         statusStrip.TabIndex = 3;
@@ -216,7 +211,6 @@ partial class DnsManagerForm
         lblStatus.TextAlign = ContentAlignment.MiddleLeft;
         lblStatus.Text = "";
 
-        // ---------- فرم ----------
         AutoScaleMode = AutoScaleMode.None;
         ClientSize = new Size(684, 766);
         ShowInTaskbar = false;
@@ -226,6 +220,7 @@ partial class DnsManagerForm
         frame.Controls.Add(flow);
         editBox.Controls.Add(tblEdit);
 
+        body.Controls.Add(txtSearch);
         body.Controls.Add(lblTitle);
         body.Controls.Add(lblInfo);
         body.Controls.Add(frame);
@@ -246,6 +241,7 @@ partial class DnsManagerForm
     private BodyPanel body;
     private Label lblTitle;
     private Label lblInfo;
+    private SearchBox txtSearch;
     private BoxPanel frame;
     private ThemeFlowPanel flow;
     private BoxPanel editBox;

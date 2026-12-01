@@ -6,10 +6,23 @@
     <UseWindowsForms>true</UseWindowsForms>
     <Nullable>disable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <RootNamespace>DnsChanger</RootNamespace>
-    <AssemblyName>DnsChanger</AssemblyName>
+    <RootNamespace>DNSphere</RootNamespace>
+    <AssemblyName>DNSphere</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <SuppressTfmSupportBuildWarnings>true</SuppressTfmSupportBuildWarnings>
+    <NeutralLanguage>fa</NeutralLanguage>
+    <AssemblyVersion>2.0.2.6</AssemblyVersion>
+    <FileVersion>2.0.2.6</FileVersion>
+    <Company>YasserDivar.ir</Company>
+    <Copyright>2026.11 @YasserDivar</Copyright>
+    <PackageProjectUrl>https://yasserdivar.ir/best-dns-configuration/</PackageProjectUrl>
+    <Version>$(VersionPrefix)</Version>
+    <StartupObject>DNSphere.Program</StartupObject>
+    <Product>$(AssemblyName)</Product>
+    <PackageIcon>DNSphere.ico</PackageIcon>
+    <ApplicationIcon>DNSphere.ico</ApplicationIcon>
+    <SelfContained>true</SelfContained>
+
   </PropertyGroup>
 
   <!-- فایل‌های فونت Yekan Bakh (.ttf / .otf) را داخل پوشه‌ی Fonts کنار csproj بگذارید؛
@@ -18,10 +31,20 @@
     <EmbeddedResource Include="Fonts\*.ttf" />
     <EmbeddedResource Include="Fonts\*.otf" />
   </ItemGroup>
+  <ItemGroup>
+    <Content Include="DNSphere.ico" />
+  </ItemGroup>
 
   <ItemGroup>
     <!-- کتابخانه‌ی کاملا رایگان و متن‌باز (MIT) برای ظاهر مدرن Material -->
     <PackageReference Include="ReaLTaiizor" Version="3.8.2.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="DNSphere.ico">
+      <Pack>True</Pack>
+      <PackagePath>\</PackagePath>
+    </None>
   </ItemGroup>
 
 </Project>

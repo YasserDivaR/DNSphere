@@ -2,10 +2,6 @@ using System.Drawing.Drawing2D;
 
 namespace DNSphere;
 
-/// <summary>
-/// تکست‌باکس گرد با آیکون فونت سیستم و برچسب (Hint) در بالا.
-/// فقط با کنترل‌های استاندارد WinForms ساخته شده و به هیچ کتابخانه‌ای وابسته نیست.
-/// </summary>
 public class IconTextBox : Control
 {
     private readonly TextBox _tb = new() { BorderStyle = BorderStyle.None };
@@ -23,25 +19,40 @@ public class IconTextBox : Control
         Size = new Size(260, 48);
 
         _tb.Font = UiFont.Get(11F);
-        // راست‌چین؛ اعداد و نقطه‌ی IP همچنان به‌صورت چپ‌به‌راست خوانده می‌شوند
+
         _tb.RightToLeft = RightToLeft.Yes;
         _tb.TextAlign = HorizontalAlignment.Right;
-        _tb.BackColor = Color.White;
-        _tb.ForeColor = Color.FromArgb(30, 41, 59);
-        // تم Material ممکن است رنگ پس‌زمینه را عوض کند؛ همیشه سفید نگهش می‌داریم
-        _tb.BackColorChanged += (s, e) =>
-        {
-            if (_tb.BackColor != Color.White) _tb.BackColor = Color.White;
-        };
-        _tb.ForeColorChanged += (s, e) =>
-        {
-            if (_tb.ForeColor != Color.FromArgb(30, 41, 59)) _tb.ForeColor = Color.FromArgb(30, 41, 59);
-        };
+        SyncColors();
+
+        _tb.BackColorChanged += (s, e) => SyncColors();
+        _tb.ForeColorChanged += (s, e) => SyncColors();
         _tb.TextChanged += (s, e) => OnTextChanged(EventArgs.Empty);
         _tb.GotFocus += (s, e) => { _focused = true; Invalidate(); };
         _tb.LostFocus += (s, e) => { _focused = false; Invalidate(); };
         Controls.Add(_tb);
         LayoutInner();
+    }
+
+    private void SyncColors()
+    {
+        var th = ThemeManager.Current;
+        if (_tb.BackColor != th.Surface) _tb.BackColor = th.Surface;
+        if (_tb.ForeColor != th.Text) _tb.ForeColor = th.Text;
+    }
+
+    private void OnThemeChanged()
+    {
+        if (IsDisposed) return;
+        SyncColors();
+        Invalidate();
+    }
+
+    protected override void OnHandleCreated(EventArgs e)
+    {
+        base.OnHandleCreated(e);
+        ThemeManager.Changed -= OnThemeChanged;
+        ThemeManager.Changed += OnThemeChanged;
+        SyncColors();
     }
 
     public override string Text
@@ -52,7 +63,6 @@ public class IconTextBox : Control
 
     private void LayoutInner()
     {
-        // آیکون سمت راست است؛ متن از چپ تا کنار آیکون
         _tb.Location = new Point(14, 24);
         _tb.Width = Math.Max(20, Width - 14 - 50);
     }
@@ -85,21 +95,20 @@ public class IconTextBox : Control
 
         var rect = new Rectangle(1, 1, Width - 3, Height - 3);
         using var path = RoundRect(rect, 10);
-        using (var b = new SolidBrush(Color.White)) g.FillPath(b, path);
+        using (var b = new SolidBrush(ThemeManager.Current.Surface)) g.FillPath(b, path);
 
-        Color border = _focused ? Color.FromArgb(37, 99, 235) : Color.FromArgb(200, 205, 215);
+        var th = ThemeManager.Current;
+        Color border = _focused ? th.A1 : th.CardBorder;
         using (var p = new Pen(border, _focused ? 2F : 1F)) g.DrawPath(p, path);
 
-        // آیکون
         TextRenderer.DrawText(g, Glyph, _fIcon, new Rectangle(Width - 44, 0, 34, Height),
-            _focused ? Color.FromArgb(37, 99, 235) : Color.FromArgb(100, 116, 139),
-            TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+            _focused ? th.A1 : th.TextMuted,
+            TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
 
-        // برچسب (راست‌چین و RTL)
         TextRenderer.DrawText(g, Hint, _fHint, new Rectangle(14, 3, Width - 64, 20),
-            Color.FromArgb(100, 116, 139),
-            TextFormatFlags.Right | TextFormatFlags.RightToLeft | TextFormatFlags.VerticalCenter |
-            TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis);
+            th.TextMuted,
+            TextFormatFlags.Right | (L.Rtl ? TextFormatFlags.RightToLeft : TextFormatFlags.Left) | TextFormatFlags.VerticalCenter |
+            TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis);
     }
 
     private static GraphicsPath RoundRect(Rectangle r, int radius)
@@ -118,6 +127,7 @@ public class IconTextBox : Control
     {
         if (disposing)
         {
+            ThemeManager.Changed -= OnThemeChanged;
             _fIcon.Dispose();
             _fHint.Dispose();
             _tb.Font?.Dispose();

@@ -15,29 +15,16 @@ public class DnsEntry
     [JsonPropertyName("note")]
     public string Description { get; set; }
 
-    /// <summary>true یعنی از DNS_Custom.json (لیست شخصی کاربر) آمده است</summary>
     [JsonIgnore]
     public bool IsCustom { get; set; }
 }
 
-/// <summary>
-/// لیست DNSهای عمومی.
-///
-/// - به‌صورت پیش‌فرض چند DNS داخل برنامه هست.
-/// - فقط وقتی کاربر دکمه‌ی بروزرسانی را بزند، لیست از DownloadUrl دریافت می‌شود
-///   و کنار فایل اجرایی در DNS_List.txt ذخیره می‌شود؛ از آن به بعد همین فایل خوانده می‌شود.
-///
-/// قالب هر خط:   نام=DNS اول,DNS دوم
-/// مثال:         Us - Google Public Dns=8.8.8.8,8.8.4.4
-/// </summary>
 public static class DnsListService
 {
     public const string DownloadUrl = "https://dl.yasserdivar.ir/DNS_List.txt";
 
-    /// <summary>مسیر فایل کنار فایل اجرایی</summary>
     public static string LocalFilePath => Path.Combine(AppContext.BaseDirectory, "DNS_List.txt");
 
-    /// <summary>فایل شخصی کاربر (فقط خود کاربر/فرم مدیریت آن را تغییر می‌دهد؛ بروزرسانی آنلاین به آن دست نمی‌زند)</summary>
     public static string CustomFilePath => Path.Combine(AppContext.BaseDirectory, "DNS_Custom.json");
 
     private static readonly JsonSerializerOptions JsonOpts = new()
@@ -49,7 +36,6 @@ public static class DnsListService
         AllowTrailingCommas = true
     };
 
-    /// <summary>لیست آنلاین/پیش‌فرض + لیست شخصی. DNSهای شخصی اول می‌آیند و در نام تکراری اولویت دارند.</summary>
     public static List<DnsEntry> LoadAll()
     {
         var custom = LoadCustom();
@@ -59,11 +45,10 @@ public static class DnsListService
         return all;
     }
 
-    /// <summary>خواندن DNS_Custom.json (ورودی‌های نامعتبر نادیده گرفته می‌شوند)</summary>
     public static List<DnsEntry> LoadCustom()
     {
         try { return ParseCustomJson(SafeRead(CustomFilePath)); }
-        catch { return new List<DnsEntry>(); }   // JSON خراب → لیست شخصی خالی (برنامه از کار نمی‌افتد)
+        catch { return new List<DnsEntry>(); }
     }
 
     public static void SaveCustom(IEnumerable<DnsEntry> list) =>
@@ -78,7 +63,6 @@ public static class DnsListService
             Description = string.IsNullOrWhiteSpace(e.Description) ? null : e.Description
         }).ToList(), new JsonSerializerOptions(JsonOpts) { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull });
 
-    /// <summary>خواندن متن JSON (برای فایل شخصی و Import)؛ در صورت خراب بودن JSON استثنا می‌دهد</summary>
     public static List<DnsEntry> ParseCustomJson(string json)
     {
         var result = new List<DnsEntry>();
@@ -107,7 +91,6 @@ public static class DnsListService
         catch { return null; }
     }
 
-    /// <summary>لیست پیش‌فرض داخلی برنامه</summary>
     public static List<DnsEntry> BuiltIn() => new()
     {
         new DnsEntry { Name = "Google Public DNS",   Primary = "8.8.8.8",        Secondary = "8.8.4.4" },
@@ -119,7 +102,6 @@ public static class DnsListService
         new DnsEntry { Name = "AdGuard DNS",         Primary = "94.140.14.14",   Secondary = "94.140.15.15" },
     };
 
-    /// <summary>اگر DNS_List.txt کنار برنامه باشد از آن، وگرنه لیست داخلی</summary>
     public static List<DnsEntry> LoadLocal()
     {
         try
@@ -134,21 +116,21 @@ public static class DnsListService
         return BuiltIn();
     }
 
-    /// <summary>دانلود لیست، ذخیره در DNS_List.txt کنار فایل اجرایی و برگرداندن لیست</summary>
     public static async Task<List<DnsEntry>> DownloadAndSaveAsync()
     {
         using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) DNSphere/2026.11");
+        http.DefaultRequestHeaders.Accept.ParseAdd("text/plain,*/*");
         string text = await http.GetStringAsync(DownloadUrl);
 
         var list = Parse(text);
         if (list.Count == 0)
-            throw new InvalidDataException("فایل دانلودشده خالی یا نامعتبر است.");
+            throw new InvalidDataException(L.T("emptyFile"));
 
         File.WriteAllText(LocalFilePath, text.TrimStart('﻿'), new System.Text.UTF8Encoding(false));
         return list;
     }
 
-    /// <summary>هر خط: نام=DNS1,DNS2</summary>
     public static List<DnsEntry> Parse(string text)
     {
         var result = new List<DnsEntry>();

@@ -2,15 +2,11 @@ using System.Drawing.Drawing2D;
 
 namespace DNSphere;
 
-/// <summary>
-/// دکمه‌ی گرد با آیکون فونت سیستم.
-/// Primary = دکمه‌ی توپر، در غیر این صورت خطی. رنگ و گردی گوشه‌ها قابل تنظیم است.
-/// </summary>
 public class IconButton : Control
 {
     private readonly Font _fText = UiFont.Get(10F, FontStyle.Bold);
     private readonly Font _fIcon = Icons.GetFont(13F);
-    private Color _accent = Color.FromArgb(63, 81, 181);
+    private ThemeRole _role = ThemeRole.Primary;
     private bool _hover;
     private bool _down;
 
@@ -18,11 +14,13 @@ public class IconButton : Control
     public bool Primary { get; set; }
     public int Radius { get; set; } = 8;
 
-    public Color AccentColor
+    public ThemeRole Role
     {
-        get => _accent;
-        set { _accent = value; Invalidate(); }
+        get => _role;
+        set { _role = value; Invalidate(); }
     }
+
+    private Color Accent => ThemeManager.Current.Accent(_role);
 
     public IconButton()
     {
@@ -52,50 +50,50 @@ public class IconButton : Control
         base.OnKeyDown(e);
     }
 
-    private static Color Mix(Color a, Color b, float t) => Color.FromArgb(
-        (int)(a.R + (b.R - a.R) * t),
-        (int)(a.G + (b.G - a.G) * t),
-        (int)(a.B + (b.B - a.B) * t));
+    private static Color Mix(Color a, Color b, float t) => AppTheme.Mix(a, b, t);
 
     protected override void OnPaint(PaintEventArgs e)
     {
         var g = e.Graphics;
-        g.Clear(Parent?.BackColor ?? SystemColors.Control);
+
+        g.Clear(Parent is BodyPanel bp ? bp.ColorAtY(Top + Height / 2)
+                                         : Parent?.BackColor ?? SystemColors.Control);
         g.SmoothingMode = SmoothingMode.AntiAlias;
 
         var rect = new Rectangle(1, 1, Width - 3, Height - 3);
         using var path = RoundRect(rect, Radius);
 
+        var th = ThemeManager.Current;
+        var accent = Accent;
         Color fill, border, fore;
         if (!Enabled)
         {
-            fill = Color.FromArgb(232, 236, 244);
+            fill = th.DisabledFill;
             border = fill;
-            fore = Color.FromArgb(148, 160, 180);
+            fore = th.DisabledText;
         }
         else if (Primary)
         {
-            fill = _down ? Mix(_accent, Color.Black, 0.30F)
-                 : _hover ? Mix(_accent, Color.Black, 0.12F)
-                 : _accent;
+            fill = _down ? Mix(accent, Color.Black, 0.30F)
+                 : _hover ? Mix(accent, Color.Black, 0.12F)
+                 : accent;
             border = fill;
             fore = Color.White;
         }
         else
         {
-            fill = _down ? Mix(Color.White, _accent, 0.22F)
-                 : _hover ? Mix(Color.White, _accent, 0.10F)
-                 : Color.White;
-            border = _accent;
-            fore = _accent;
+            fill = _down ? Mix(th.Surface, accent, 0.22F)
+                 : _hover ? Mix(th.Surface, accent, 0.10F)
+                 : th.Surface;
+            border = th.Dark ? Mix(accent, Color.White, 0.25F) : accent;
+            fore = th.LabelColor(_role);
         }
 
         using (var b = new SolidBrush(fill)) g.FillPath(b, path);
         using (var p = new Pen(border, Focused && Enabled ? 2F : 1.2F)) g.DrawPath(p, path);
 
-        // متن راست‌چین (RTL) و آیکون سمت راستِ متن؛ کل مجموعه وسط دکمه قرار می‌گیرد
         Size ts = TextRenderer.MeasureText(Text, _fText, new Size(int.MaxValue, int.MaxValue),
-            TextFormatFlags.NoPadding | TextFormatFlags.RightToLeft);
+            TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | (L.Rtl ? TextFormatFlags.RightToLeft : TextFormatFlags.Left));
         bool hasIcon = !string.IsNullOrEmpty(Glyph);
         int iconW = hasIcon ? 22 : 0;
         int gap = hasIcon ? 8 : 0;
@@ -104,12 +102,12 @@ public class IconButton : Control
         int x = Math.Max(8, (Width - total) / 2);
 
         TextRenderer.DrawText(g, Text, _fText, new Rectangle(x, 0, textW, Height), fore,
-            TextFormatFlags.Right | TextFormatFlags.RightToLeft | TextFormatFlags.VerticalCenter |
-            TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis);
+            TextFormatFlags.Right | (L.Rtl ? TextFormatFlags.RightToLeft : TextFormatFlags.Left) | TextFormatFlags.VerticalCenter |
+            TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis);
 
         if (hasIcon)
             TextRenderer.DrawText(g, Glyph, _fIcon, new Rectangle(x + textW + gap, 0, iconW, Height), fore,
-                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
     }
 
     private static GraphicsPath RoundRect(Rectangle r, int radius)

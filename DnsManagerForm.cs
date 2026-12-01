@@ -1,20 +1,13 @@
 namespace DNSphere;
 
-/// <summary>
-/// فرم مدیریت لیست DNS شخصی (DNS_Custom.json).
-/// DNSهای آنلاین فقط‌خواندنی‌اند؛ با انتخاب آن‌ها و زدن «افزودن» می‌شود نسخه‌ی شخصی ساخت.
-/// </summary>
 public partial class DnsManagerForm : ReaLTaiizor.Forms.MaterialForm
 {
-    private static readonly Color Teal = Color.FromArgb(13, 148, 136);
-
     private readonly List<DnsEntry> _custom;
     private List<DnsEntry> _online;
     private readonly List<DnsCard> _cards = new();
     private DnsCard _selected;
     private StatusRenderer statusRenderer;
 
-    /// <summary>آیا لیست شخصی تغییر کرده است؟</summary>
     public bool Changed { get; private set; }
 
     public DnsManagerForm()
@@ -22,35 +15,38 @@ public partial class DnsManagerForm : ReaLTaiizor.Forms.MaterialForm
         _custom = DnsListService.LoadCustom();
         _online = DnsListService.LoadLocal();
 
-        InitializeComponent();   // چیدمان فرم در DnsManagerForm.Designer.cs
+        InitializeComponent();
 
-        // خارج از Designer، چون Designer کدهای غیرکامپوننتی را پاک می‌کند
-        statusRenderer = new StatusRenderer(Color.FromArgb(224, 233, 250));
+        statusRenderer = new StatusRenderer();
         statusStrip.Renderer = statusRenderer;
         lblStatusIcon.Font = Icons.GetFont(13F);
 
-        // تم Material و فونت یکسان، مثل فرم اصلی
         ReaLTaiizor.Manager.MaterialSkinManager.Instance.AddFormToManage(this);
+        ThemeManager.ApplyMaterial();
         UiFont.TryApplyToMaterialSkin(ReaLTaiizor.Manager.MaterialSkinManager.Instance);
 
-        // حداقل اندازه (ناحیه‌ی کلاینت ۶۸۴×۶۸۶)
+        Text = " ";
+
         MinimumSize = new Size(Width - ClientSize.Width + 684, Height - ClientSize.Height + 686);
         Icon = Icons.AppIcon(Color.FromArgb(37, 99, 235));
         DoubleBuffered = true;
         SetStyle(ControlStyles.ResizeRedraw, true);
 
-        new ModernScrollBar { ThumbColor = Teal }.Attach(flow);
+        new ModernScrollBar { Role = ThemeRole.Dns }.Attach(flow);
 
-        // رنگ برچسب‌ها: پس‌زمینه هم‌رنگ گرادیان؛ تم Material نتواند آن را خاکستری کند
-        var fixTitle = ThemeGuard.Pin(lblTitle, () => body.ColorAtY(lblTitle.Top + lblTitle.Height / 2), Teal);
-        var fixInfo = ThemeGuard.Pin(lblInfo, () => body.ColorAtY(lblInfo.Top + lblInfo.Height / 2), Color.FromArgb(71, 85, 105));
+        var fixTitle = ThemeGuard.Pin(lblTitle, () => body.ColorAtY(lblTitle.Top + lblTitle.Height / 2), () => ThemeManager.Current.LabelColor(ThemeRole.Dns));
+        var fixInfo = ThemeGuard.Pin(lblInfo, () => body.ColorAtY(lblInfo.Top + lblInfo.Height / 2), () => ThemeManager.Current.TextSub);
         _fixLabels = () => { fixTitle(); fixInfo(); };
         body.SizeChanged += (s, e) => _fixLabels();
+        ThemeManager.Changed += OnThemeChanged;
+        L.Changed += OnLanguageChanged;
+        ApplyLanguage();
 
         KeyPreview = true;
         KeyDown += (s, e) => { if (e.KeyCode == Keys.Escape) Close(); };
 
         UiFont.ApplyTo(this);
+        UiFont.Guard(this);
         Shown += (s, e) =>
         {
             UiFont.TryApplyToMaterialSkin(ReaLTaiizor.Manager.MaterialSkinManager.Instance);
@@ -65,11 +61,85 @@ public partial class DnsManagerForm : ReaLTaiizor.Forms.MaterialForm
 
     private Action _fixLabels;
 
-    /// <summary>حاشیه‌ی ۲ پیکسلی دور فرم (هم‌رنگ نوار عنوان)، مثل فرم اصلی</summary>
+    private void OnLanguageChanged()
+    {
+        ApplyLanguage();
+        if (_statusBuilder != null) Msg(_statusBuilder, _statusError);
+        Invalidate(true);
+    }
+
+    private void ApplyLanguage()
+    {
+        lblTitle.Text = L.T("mgrTitle");
+        lblInfo.Text = L.T("mgrInfo");
+        txtName.Hint = L.T("hintName");
+        txtNote.Hint = L.T("hintNote");
+        txtDns1.Hint = L.T("hintPrimary");
+        txtDns2.Hint = L.T("hintSecondary");
+        btnAdd.Text = L.T("add");
+        btnSave.Text = L.T("saveEdit");
+        btnDelete.Text = L.T("delete");
+        btnImport.Text = L.T("import");
+        btnExport.Text = L.T("export");
+        btnClose.Text = L.T("close");
+        txtSearch.Hint = L.T("search");
+        txtSearch.ApplyDirection();
+
+        var rtl = L.Rtl ? RightToLeft.Yes : RightToLeft.No;
+        var align = L.Rtl ? ContentAlignment.MiddleLeft : ContentAlignment.MiddleRight;
+        lblTitle.RightToLeft = rtl;
+        lblTitle.TextAlign = align;
+        lblInfo.RightToLeft = rtl;
+        lblInfo.TextAlign = align;
+        statusStrip.RightToLeft = rtl;
+        lblStatus.RightToLeft = rtl;
+        lblStatus.TextAlign = ContentAlignment.MiddleLeft;
+    }
+
+    private void txtSearch_TextChanged(object sender, EventArgs e) => ApplyFilter();
+
+    private void ApplyFilter()
+    {
+        string q = (txtSearch.Text ?? "").Trim();
+        flow.SuspendLayout();
+        foreach (var c in _cards)
+        {
+            bool match = q.Length == 0 ||
+                Has(c.Entry.Name, q) || Has(c.Entry.Primary, q) || Has(c.Entry.Secondary, q) || Has(c.Entry.Description, q);
+            if (c.Visible != match) c.Visible = match;
+        }
+        flow.ResumeLayout(true);
+        flow.AutoScrollPosition = new Point(0, 0);
+    }
+
+    private static bool Has(string s, string q) =>
+        !string.IsNullOrEmpty(s) && s.Contains(q, StringComparison.OrdinalIgnoreCase);
+    private bool _statusError;
+    private string _statusRaw;
+
+    private void OnThemeChanged()
+    {
+        _fixLabels();
+        var th = ThemeManager.Current;
+        var color = _statusError ? th.ErrText : th.OkText;
+        lblStatus.ForeColor = color;
+        lblStatusIcon.ForeColor = color;
+        statusStrip.Invalidate();
+        Invalidate(true);
+    }
+
+    protected override void OnFormClosed(FormClosedEventArgs e)
+    {
+        ThemeManager.Changed -= OnThemeChanged;
+        L.Changed -= OnLanguageChanged;
+        base.OnFormClosed(e);
+    }
+
     protected override void OnPaint(PaintEventArgs e)
     {
         base.OnPaint(e);
-        using var pen = new Pen(Color.FromArgb(63, 81, 181), 2F) { Alignment = System.Drawing.Drawing2D.PenAlignment.Inset };
+        UiFont.DrawTitle(e.Graphics, new Rectangle(16, 24, ClientSize.Width - 32, 40), L.T("mgrTitleBar"));
+        using var pen = new Pen(ThemeManager.Current.Primary, 2F) { Alignment = System.Drawing.Drawing2D.PenAlignment.Inset };
         var r = ClientRectangle;
         e.Graphics.DrawRectangle(pen, r.X, r.Y, r.Width - 1, r.Height - 1);
     }
@@ -81,7 +151,6 @@ public partial class DnsManagerForm : ReaLTaiizor.Forms.MaterialForm
     private void btnExport_Click(object sender, EventArgs e) => ExportJson();
     private void btnClose_Click(object sender, EventArgs e) => Close();
 
-    // ---------- کارت‌ها ----------
     private void Rebuild(DnsEntry select)
     {
         flow.SuspendLayout();
@@ -103,11 +172,12 @@ public partial class DnsManagerForm : ReaLTaiizor.Forms.MaterialForm
         ResizeCards();
         flow.ResumeLayout(true);
 
+        if (!string.IsNullOrWhiteSpace(txtSearch.Text)) ApplyFilter();
+
         var target = select == null ? null : _cards.FirstOrDefault(c => c.Entry.Name.Equals(select.Name, StringComparison.OrdinalIgnoreCase));
         if (target != null) Select(target); else UpdateButtons();
     }
 
-    /// <summary>کارت‌ها اندازه‌ی ثابت (۲۹۰×۶۲) دارند؛ فقط در ردیف‌ها کنار هم چیده می‌شوند</summary>
     private void ResizeCards()
     {
         foreach (var c in _cards)
@@ -135,7 +205,6 @@ public partial class DnsManagerForm : ReaLTaiizor.Forms.MaterialForm
         btnExport.Enabled = _custom.Count > 0;
     }
 
-    // ---------- عملیات ----------
     private bool TryReadFields(out DnsEntry entry, string ignoreName)
     {
         entry = null;
@@ -143,12 +212,12 @@ public partial class DnsManagerForm : ReaLTaiizor.Forms.MaterialForm
         string d1 = txtDns1.Text.Trim();
         string d2 = txtDns2.Text.Trim();
 
-        if (name.Length == 0) { Msg("نام را وارد کنید.", true); return false; }
-        if (!DnsListService.IsIPv4(d1)) { Msg("DNS اول معتبر نیست.", true); return false; }
-        if (d2.Length > 0 && !DnsListService.IsIPv4(d2)) { Msg("DNS دوم معتبر نیست.", true); return false; }
+        if (name.Length == 0) { Msg(() => L.T("nameRequired"), true); return false; }
+        if (!DnsListService.IsIPv4(d1)) { Msg(() => L.T("dns1Invalid"), true); return false; }
+        if (d2.Length > 0 && !DnsListService.IsIPv4(d2)) { Msg(() => L.T("dns2Invalid"), true); return false; }
         if (_custom.Any(c => c.Name.Equals(name, StringComparison.OrdinalIgnoreCase) &&
                              !c.Name.Equals(ignoreName, StringComparison.OrdinalIgnoreCase)))
-        { Msg("در لیست شخصی، DNS دیگری با این نام وجود دارد.", true); return false; }
+        { Msg(() => L.T("nameExists"), true); return false; }
 
         entry = new DnsEntry
         {
@@ -165,7 +234,7 @@ public partial class DnsManagerForm : ReaLTaiizor.Forms.MaterialForm
     {
         if (!TryReadFields(out var entry, null)) return;
         _custom.Insert(0, entry);
-        Commit(entry, "DNS به لیست شخصی اضافه شد.");
+        Commit(entry, () => L.T("added"));
     }
 
     private void SaveEdit()
@@ -177,20 +246,20 @@ public partial class DnsManagerForm : ReaLTaiizor.Forms.MaterialForm
         int i = _custom.FindIndex(c => c.Name.Equals(old, StringComparison.OrdinalIgnoreCase));
         if (i < 0) return;
         _custom[i] = entry;
-        Commit(entry, "تغییرات ذخیره شد.");
+        Commit(entry, () => L.T("saved"));
     }
 
     private void DeleteEntry()
     {
         if (_selected == null || !_selected.Entry.IsCustom) return;
         string name = _selected.Entry.Name;
-        if (MessageBox.Show(this, $"«{name}» از لیست شخصی حذف شود؟", "حذف DNS",
+        if (MessageBox.Show(this, L.F("deleteAsk", name), L.T("deleteTitle"),
                 MessageBoxButtons.YesNo, MessageBoxIcon.Question,
                 MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
 
         _custom.RemoveAll(c => c.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
         txtName.Text = txtNote.Text = txtDns1.Text = txtDns2.Text = "";
-        Commit(null, "DNS حذف شد.");
+        Commit(null, () => L.T("deleted"));
     }
 
     private void ImportJson()
@@ -201,7 +270,7 @@ public partial class DnsManagerForm : ReaLTaiizor.Forms.MaterialForm
         try
         {
             var items = DnsListService.ParseCustomJson(File.ReadAllText(dlg.FileName));
-            if (items.Count == 0) { Msg("هیچ DNS معتبری در فایل پیدا نشد.", true); return; }
+            if (items.Count == 0) { Msg(() => L.T("noValidInFile"), true); return; }
 
             int added = 0, updated = 0;
             foreach (var it in items)
@@ -210,11 +279,11 @@ public partial class DnsManagerForm : ReaLTaiizor.Forms.MaterialForm
                 if (i >= 0) { _custom[i] = it; updated++; }
                 else { _custom.Add(it); added++; }
             }
-            Commit(null, $"Import انجام شد: {added} مورد جدید، {updated} مورد بروزرسانی.");
+            Commit(null, () => L.F("importDone", added, updated));
         }
         catch (Exception ex)
         {
-            Msg("فایل JSON معتبر نیست: " + ex.Message, true);
+            Msg(() => L.T("jsonInvalid") + ex.Message, true);
         }
     }
 
@@ -226,12 +295,12 @@ public partial class DnsManagerForm : ReaLTaiizor.Forms.MaterialForm
         try
         {
             File.WriteAllText(dlg.FileName, DnsListService.ToCustomJson(_custom), new System.Text.UTF8Encoding(false));
-            Msg($"{_custom.Count} مورد Export شد.", false);
+            Msg(() => L.F("exported", _custom.Count), false);
         }
-        catch (Exception ex) { Msg("خطا در ذخیره‌ی فایل: " + ex.Message, true); }
+        catch (Exception ex) { Msg(() => L.T("fileSaveError") + ex.Message, true); }
     }
 
-    private void Commit(DnsEntry select, string message)
+    private void Commit(DnsEntry select, Func<string> message)
     {
         try
         {
@@ -242,16 +311,27 @@ public partial class DnsManagerForm : ReaLTaiizor.Forms.MaterialForm
         }
         catch (Exception ex)
         {
-            Msg("خطا در ذخیره‌ی DNS_Custom.json: " + ex.Message, true);
+            Msg(() => L.T("customSaveError") + ex.Message, true);
         }
+    }
+
+    private Func<string> _statusBuilder;
+
+    private void Msg(Func<string> build, bool error)
+    {
+        Msg(build(), error);
+        _statusBuilder = build;
     }
 
     private void Msg(string text, bool error)
     {
+        _statusBuilder = null;
         bool empty = string.IsNullOrWhiteSpace(text);
-        var color = error ? Color.FromArgb(185, 28, 28) : Color.FromArgb(22, 130, 60);
+        _statusRaw = text;
+        _statusError = error;
+        var color = error ? ThemeManager.Current.ErrText : ThemeManager.Current.OkText;
 
-        lblStatus.Text = MainForm.FixBidi(text);
+        lblStatus.Text = L.Rtl ? MainForm.FixBidi(text) : text;
         lblStatus.ForeColor = color;
         lblStatusIcon.ForeColor = color;
         lblStatusIcon.Text = empty ? "" : (error ? Icons.Warning : Icons.Check);

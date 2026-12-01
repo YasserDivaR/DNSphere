@@ -2,13 +2,8 @@ using System.Drawing.Text;
 
 namespace DNSphere;
 
-/// <summary>
-/// آیکون‌ها از فونت آیکون سیستم: Segoe Fluent Icons (ویندوز ۱۱)
-/// و در غیر این صورت Segoe MDL2 Assets (ویندوز ۱۰).
-/// </summary>
 public static class Icons
 {
-    // کدهای گلیف (در هر دو فونت یکسان‌اند)
     public const string Ethernet = "";
     public const string Wifi = "";
     public const string Globe = "";
@@ -41,10 +36,8 @@ public static class Icons
         }
     }
 
-    /// <summary>فونت آیکون با اندازه به پوینت</summary>
     public static Font GetFont(float points) => new Font(Family, points, FontStyle.Regular);
 
-    /// <summary>یک گلیف را به صورت تصویر شفاف (برای Icon دکمه‌ها و ...) رسم می‌کند.</summary>
     public static Bitmap Render(string glyph, int size, Color color)
     {
         var bmp = new Bitmap(size, size);
@@ -62,9 +55,15 @@ public static class Icons
         return bmp;
     }
 
-    /// <summary>آیکون پنجره‌ی برنامه</summary>
     public static Icon AppIcon(Color color)
     {
+        try
+        {
+            var exeIcon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+            if (exeIcon != null) return exeIcon;
+        }
+        catch { }
+
         using var bmp = Render(Globe, 32, color);
         using var tmp = Icon.FromHandle(bmp.GetHicon());
         return (Icon)tmp.Clone();

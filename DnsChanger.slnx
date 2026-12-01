@@ -1,3 +1,5 @@
 <Solution>
-  <Project Path="DnsChanger.csproj" />
+  <Project Path="DnsChanger.csproj">
+    <BuildType Project="Release" />
+  </Project>
 </Solution>
