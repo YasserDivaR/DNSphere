@@ -25,8 +25,7 @@
 
   </PropertyGroup>
 
-  <!-- فایل‌های فونت Yekan Bakh (.ttf / .otf) را داخل پوشه‌ی Fonts کنار csproj بگذارید؛
-       داخل خود exe جاسازی می‌شوند و نیازی به نصب فونت روی سیستم نیست -->
+
   <ItemGroup>
     <EmbeddedResource Include="Fonts\*.ttf" />
     <EmbeddedResource Include="Fonts\*.otf" />
@@ -36,7 +35,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- کتابخانه‌ی کاملا رایگان و متن‌باز (MIT) برای ظاهر مدرن Material -->
+   
     <PackageReference Include="ReaLTaiizor" Version="3.8.2.1" />
   </ItemGroup>
 
