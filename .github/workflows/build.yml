@@ -1,80 +1,44 @@
-
-name: DNSphere Portable Build
+name: Build DNSphere
 
 on:
   push:
-    branches:
-      - main
-
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
-    name: Build DNSphere
     runs-on: windows-latest
 
     steps:
+      - uses: actions/checkout@v4
 
-      # 1. Checkout source code
-      - name: Checkout Repository
-        uses: actions/checkout@v4
-
-      # 2. Setup .NET 8 SDK
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: 8.0.x
 
-      # 3. Restore NuGet dependencies
-      - name: Restore Dependencies
-        run: dotnet restore DnsChanger.csproj
+      - name: Restore
+        run: dotnet restore DNSphere.csproj
 
-      # 4. Publish Portable Application
-      - name: Publish DNSphere
-        run: >
-          dotnet publish DnsChanger.csproj
-          --configuration Release
-          --runtime win-x64
-          --self-contained true
-          -p:AssemblyName=DNSphere
-          -p:PublishSingleFile=false
-          -p:PublishTrimmed=false
-          -p:DebugType=None
-          -p:DebugSymbols=false
-          --output ./publish
+      - name: Publish
+        run: dotnet publish DNSphere.csproj -c Release -r win-x64 --self-contained true -o publish
 
-      # 5. Verify Build Output
-      - name: Verify Output
+      - name: Zip
         shell: pwsh
-        run: |
-          if (!(Test-Path "./publish/DNSphere.exe")) {
-              throw "DNSphere.exe was not generated!"
-          }
+        run: Compress-Archive -Path publish\* -DestinationPath DNSphere-win-x64.zip
 
-          Write-Host "DNSphere build completed successfully."
-
-          Get-ChildItem "./publish" -File |
-              Select-Object Name, Length |
-              Format-Table -AutoSize
-
-      # 6. Create Portable ZIP
-      - name: Create Portable ZIP
-        shell: pwsh
-        run: |
-          Compress-Archive `
-            -Path "./publish/*" `
-            -DestinationPath "./DNSphere-Portable-win-x64.zip" `
-            -CompressionLevel Optimal `
-            -Force
-
-      # 7. Upload Build Artifact
-      - name: Upload Artifact
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
-          name: DNSphere-Portable-win-x64
-          path: DNSphere-Portable-win-x64.zip
-          retention-days: 30
-          if-no-files-found: error
+          name: DNSphere-win-x64
+          path: DNSphere-win-x64.zip
+
+      - name: Create release (only for tags like v2026.11)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: DNSphere-win-x64.zip
+          generate_release_notes: true
