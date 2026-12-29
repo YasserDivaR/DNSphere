@@ -4,18 +4,27 @@ namespace DNSphere;
 
 public class ThemePicker : Control
 {
-    private const int Dot = 22;
-    private const int Gap = 10;
+    private const int Dot = 20;
+    private const int Gap = 8;
+    public static int PreferredWidth => ThemeManager.All.Count * (Dot + Gap) - Gap + 10;
     private int _hot = -1;
-    private readonly ToolTip _tip = new();
+    public override Color BackColor { get => Color.Transparent; set { } }
+    private readonly ToolTip _tip = Make();
+
+    private static ToolTip Make()
+    {
+        var t = new ToolTip();
+        UiFont.StyleTip(t);
+        return t;
+    }
 
     public ThemePicker()
     {
         SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint |
-                 ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+                 ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw | ControlStyles.SupportsTransparentBackColor, true);
         Cursor = Cursors.Hand;
         TabStop = false;
-        Size = new Size(ThemeManager.All.Count * (Dot + Gap) - Gap + 4, 30);
+        Size = new Size(PreferredWidth, 30);
     }
 
     protected override void OnHandleCreated(EventArgs e)
@@ -73,7 +82,6 @@ public class ThemePicker : Control
     protected override void OnPaint(PaintEventArgs e)
     {
         var g = e.Graphics;
-        g.Clear(Parent?.BackColor ?? SystemColors.Control);
         g.SmoothingMode = SmoothingMode.AntiAlias;
 
         var cur = ThemeManager.Current;
@@ -86,7 +94,7 @@ public class ThemePicker : Control
 
             using (var b = new SolidBrush(t.Swatch)) g.FillEllipse(b, r);
             var edge = t.Key == "white" ? Color.FromArgb(148, 163, 184)
-                     : t.Key == "black" ? Color.FromArgb(100, 116, 139)
+                     : t.Dark ? AppTheme.Mix(t.Swatch, Color.White, 0.45F)
                      : AppTheme.Mix(t.Swatch, Color.Black, 0.2F);
             using (var p = new Pen(edge, 1F)) g.DrawEllipse(p, r.X, r.Y, r.Width - 1, r.Height - 1);
 

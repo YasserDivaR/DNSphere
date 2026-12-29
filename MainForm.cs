@@ -25,9 +25,31 @@ public partial class MainForm : ReaLTaiizor.Forms.MaterialForm
     private bool _loaded;
     private TrayIcon _tray;
     private string _updateUrl;
-    private readonly ToolTip _tip = new();
+    private readonly ToolTip _tip = CreateTip();
+
+    private static ToolTip CreateTip()
+    {
+        var t = new ToolTip();
+        UiFont.StyleTip(t);
+        return t;
+    }
 
     [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr hWnd);
+    [DllImport("kernel32.dll")] private static extern bool SetProcessWorkingSetSize(IntPtr proc, IntPtr min, IntPtr max);
+
+    private static void TrimMemory()
+    {
+        Task.Run(() =>
+        {
+            try
+            {
+                GC.Collect();
+                using var p = System.Diagnostics.Process.GetCurrentProcess();
+                SetProcessWorkingSetSize(p.Handle, (IntPtr)(-1), (IntPtr)(-1));
+            }
+            catch { }
+        });
+    }
 
     public MainForm() : this(false) { }
 
@@ -35,6 +57,7 @@ public partial class MainForm : ReaLTaiizor.Forms.MaterialForm
     {
         _startHidden = startHidden;
         InitializeComponent();
+        FormMemory.Restore(this, "main");
 
         statusRenderer = new StatusRenderer();
         statusStrip.Renderer = statusRenderer;
@@ -72,6 +95,11 @@ public partial class MainForm : ReaLTaiizor.Forms.MaterialForm
         ApplyIcons();
         SetupScrollBars();
         _tray = new TrayIcon(this);
+        DnsProbe.CustomDomain = AppSettings.TestDomain;
+        ConfigureAutoTimer();
+        ConfigureWatcher();
+        UpdateMini();
+        RefreshTrayInfo();
         L.Changed += OnLanguageChanged;
         ApplyLanguage();
 
@@ -88,10 +116,40 @@ public partial class MainForm : ReaLTaiizor.Forms.MaterialForm
 
         flowAdapters.SizeChanged += (s, e) => ResizeCards();
         flowDns.SizeChanged += (s, e) => ResizeDnsCards();
+        btnView.Glyph = AppSettings.CompactCards ? Icons.Grid : Icons.List;
 
         Load += (s, e) => InitData();
 
         if (AppSettings.CheckUpdates) _ = CheckUpdatesDelayedAsync();
+        if (startHidden && AppSettings.AutoApplyOnStart) _ = AutoApplyAtStartupAsync();
+    }
+
+    private async Task AutoApplyAtStartupAsync()
+    {
+        try
+        {
+            var dns = AppSettings.LastDns;
+            if (dns == null) return;
+            for (int attempt = 0; attempt < 8; attempt++)
+            {
+                await Task.Delay(attempt == 0 ? 6000 : 8000);
+                if (IsDisposed) return;
+                var adapters = await Task.Run(NetworkHelper.GetPhysicalAdapters);
+                var target = adapters.FirstOrDefault(a => a.IsConnected && a.Id == AppSettings.LastAdapterId)
+                             ?? adapters.FirstOrDefault(a => a.IsConnected);
+                if (target == null) continue;
+                if (!StartupDns.IsAutomatic(target.Id)) return;
+                var (ok, msg) = ApplyServers(target, dns);
+                if (!ok) { _tray?.Notify("DNSphere", msg(), null); return; }
+                string name = DnsListService.LoadAll().FirstOrDefault(d => string.Equals(d.Primary, dns[0], StringComparison.OrdinalIgnoreCase))?.Name ?? dns[0];
+                string adapterName = target.Name;
+                Func<string> build = () => L.F("autoApplied", name, adapterName);
+                SetStatusF(build, false);
+                _tray?.Notify("DNSphere", build(), null);
+                return;
+            }
+        }
+        catch { }
     }
 
     private void InitData()
@@ -120,6 +178,7 @@ public partial class MainForm : ReaLTaiizor.Forms.MaterialForm
             e.Cancel = true;
             Hide();
             _tray?.ShowHint();
+            BeginInvoke(new Action(TrimMemory));
             return;
         }
         base.OnFormClosing(e);
@@ -139,6 +198,10 @@ public partial class MainForm : ReaLTaiizor.Forms.MaterialForm
     public void ExitApp()
     {
         _exit = true;
+        StatsStore.Flush();
+        HookNet(false);
+        _mini?.Close();
+        _alert?.Close();
         Close();
         Application.Exit();
     }
@@ -155,6 +218,12 @@ public partial class MainForm : ReaLTaiizor.Forms.MaterialForm
     {
         btnAbout.Text = L.T("about");
         btnLang.Text = L.T("langBtn");
+        btnProfiles.Text = L.T("profiles");
+        btnSettings.Text = L.T("settings");
+        btnStats.Text = L.T("stats");
+        btnCompare.Text = L.T("compare");
+        Tips.Set(btnCompare, "tipCompare");
+        Tips.Set(btnStats, "tipStats");
         lblAdapters.Text = L.T("adapters");
         lblDnsList.Text = L.T("dnsList");
         btnDnsRefresh.Text = L.T("updateList");
@@ -170,6 +239,20 @@ public partial class MainForm : ReaLTaiizor.Forms.MaterialForm
         btnApply.Text = L.T("apply");
         txtSearch.Hint = L.T("search");
         txtSearch.ApplyDirection();
+        _tip.SetToolTip(btnView, L.T("tipView"));
+        Tips.Set(btnApply, "tipApply");
+        Tips.Set(btnReset, "tipReset");
+        Tips.Set(btnRefresh, "tipRefresh");
+        Tips.Set(btnFlush, "tipFlush");
+        Tips.Set(btnManage, "tipManage");
+        Tips.Set(btnAbout, "tipAbout");
+        Tips.Set(btnProfiles, "tipProfiles");
+        Tips.Set(btnSettings, "tipSettings");
+        Tips.Set(btnPingAll, "tipPingAll");
+        Tips.Set(btnBest, "tipBest");
+        Tips.Set(btnRestore, "tipRestore");
+        Tips.Set(btnDnsRefresh, "tipDnsUpdate");
+        UpdateEmptyState();
 
         var rtl = L.Rtl ? RightToLeft.Yes : RightToLeft.No;
         var align = L.Rtl ? ContentAlignment.MiddleLeft : ContentAlignment.MiddleRight;
@@ -299,7 +382,10 @@ public partial class MainForm : ReaLTaiizor.Forms.MaterialForm
         var color = _statusError ? th.ErrText : th.OkText;
         lblStatus.ForeColor = color;
         lblStatusIcon.ForeColor = color;
-        statusStrip.Invalidate();
+        lblStatus.Invalidate();
+        lblStatusIcon.Invalidate();
+        statusStrip.Invalidate(true);
+        statusStrip.Update();
         Invalidate(true);
     }
 
@@ -353,6 +439,7 @@ public partial class MainForm : ReaLTaiizor.Forms.MaterialForm
                       ?? _cards.FirstOrDefault(c => c.Adapter.IsConnected)
                       ?? _cards[0];
             SelectCard(target);
+            ApplyTrayInfo(_cards.Select(c => c.Adapter).ToList());
 
             SetStatusKey("adaptersFound", false, _cards.Count);
         }
@@ -419,19 +506,45 @@ public partial class MainForm : ReaLTaiizor.Forms.MaterialForm
         _selectedDns = null;
         _pingVersion++;
 
+        var made = new List<Control>(list.Count);
         foreach (var entry in list)
         {
-            var card = new DnsCard(entry);
+            var card = new DnsCard(entry) { Compact = AppSettings.CompactCards };
             card.Click += DnsCard_Click;
-            flowDns.Controls.Add(card);
+            card.HistoryRequested += DnsCard_History;
+            made.Add(card);
             _dnsCards.Add(card);
         }
+        flowDns.Controls.AddRange(made.ToArray());
 
         ResizeDnsCards();
         flowDns.ResumeLayout(true);
 
         SyncDnsSelectionWithText();
         if (!string.IsNullOrWhiteSpace(txtSearch.Text)) ApplyFilter();
+        UpdateEmptyState();
+    }
+
+    private void UpdateEmptyState()
+    {
+        if (!_loaded) return;
+        bool noCards = _dnsCards.Count == 0;
+        bool noMatch = !noCards && !_dnsCards.Any(c => c.Visible);
+        emptyDns.Text = L.T(noCards ? "emptyList" : "emptySearch");
+        emptyDns.Glyph = noCards ? Icons.Globe : Icons.SearchGlyph;
+        emptyDns.Visible = noCards || noMatch;
+        if (emptyDns.Visible) emptyDns.BringToFront();
+    }
+
+    private void btnView_Click(object sender, EventArgs e)
+    {
+        AppSettings.CompactCards = !AppSettings.CompactCards;
+        btnView.Glyph = AppSettings.CompactCards ? Icons.Grid : Icons.List;
+        flowDns.SuspendLayout();
+        foreach (var c in _dnsCards) c.Compact = AppSettings.CompactCards;
+        flowDns.ResumeLayout(true);
+        flowDns.AutoScrollPosition = new Point(0, 0);
+        btnView.Invalidate();
     }
 
     private void ResizeDnsCards()
@@ -459,9 +572,12 @@ public partial class MainForm : ReaLTaiizor.Forms.MaterialForm
     {
         int ver = _pingVersion;
         card.SetPingMeasuring();
-        long ms = await DnsProbe.AverageAsync(card.Entry.Primary);
+        long ms = await DnsProbe.AverageAsync(card.Entry.Primary, AppSettings.TestCount, AppSettings.TestTimeout);
         if (ver != _pingVersion || card.IsDisposed) return;
         card.SetPing(ms);
+        PingHistory.Add(card.Entry.Primary, ms);
+        StatsStore.RecordPing(card.Entry.Primary, card.Entry.Name, ms);
+        PingHistory.Save();
     }
 
     private async void btnPingAll_Click(object sender, EventArgs e) => await RunTestAllAsync();
@@ -476,26 +592,37 @@ public partial class MainForm : ReaLTaiizor.Forms.MaterialForm
         btnPingAll.Enabled = false;
         btnBest.Enabled = false;
         btnDnsRefresh.Enabled = false;
+        btnPingAll.Busy = true;
+        progressDns.Running = true;
+        foreach (var c0 in cards) c0.IsBest = false;
         SetStatusKey("testing", false);
 
         try
         {
-            using var gate = new SemaphoreSlim(8);
+            using var gate = new SemaphoreSlim(AppSettings.TestParallel);
             await Task.WhenAll(cards.Select(async c =>
             {
                 await gate.WaitAsync();
                 try
                 {
                     c.SetPingMeasuring();
-                    long ms = await DnsProbe.AverageAsync(c.Entry.Primary, 2, 1500);
-                    if (ver == _pingVersion && !c.IsDisposed) c.SetPing(ms);
+                    long ms = await DnsProbe.AverageAsync(c.Entry.Primary, AppSettings.TestCount, AppSettings.TestTimeout);
+                    if (ver == _pingVersion && !c.IsDisposed)
+                    {
+                        c.SetPing(ms);
+                        PingHistory.Add(c.Entry.Primary, ms);
+                        StatsStore.RecordPing(c.Entry.Primary, c.Entry.Name, ms);
+                    }
                 }
                 finally { gate.Release(); }
             }));
 
+            PingHistory.Save();
             if (ver != _pingVersion) return null;
 
             SortByPing();
+            var top = cards.Where(c => c.PingMs >= 0).OrderBy(c => c.PingMs).FirstOrDefault();
+            if (top != null) top.IsBest = true;
             int ok = cards.Count(c => c.PingMs >= 0);
             if (ok == 0) SetStatusKey("noneResponded", true);
             else SetStatusKey("testDone", false, ok, cards.Count);
@@ -503,6 +630,8 @@ public partial class MainForm : ReaLTaiizor.Forms.MaterialForm
         }
         finally
         {
+            btnPingAll.Busy = false;
+            progressDns.Running = false;
             btnPingAll.Enabled = true;
             btnBest.Enabled = true;
             btnDnsRefresh.Enabled = true;
@@ -551,8 +680,9 @@ public partial class MainForm : ReaLTaiizor.Forms.MaterialForm
         }
         flowDns.ResumeLayout(true);
         flowDns.AutoScrollPosition = new Point(0, 0);
+        UpdateEmptyState();
 
-        if (q.Length > 0) SetStatusKey("searchCount", shown == 0, shown);
+        if (q.Length > 0) SetStatusKey("searchCount", false, shown);
     }
 
     private static bool MatchesQuery(DnsEntry e, string q) =>
@@ -607,6 +737,8 @@ public partial class MainForm : ReaLTaiizor.Forms.MaterialForm
     private async Task RefreshDnsListAsync(bool userInitiated)
     {
         btnDnsRefresh.Enabled = false;
+        btnDnsRefresh.Busy = true;
+        progressDns.Running = true;
         SetStatusKey("downloading", false);
         try
         {
@@ -620,6 +752,8 @@ public partial class MainForm : ReaLTaiizor.Forms.MaterialForm
         }
         finally
         {
+            btnDnsRefresh.Busy = false;
+            progressDns.Running = false;
             btnDnsRefresh.Enabled = true;
         }
     }
@@ -636,10 +770,29 @@ public partial class MainForm : ReaLTaiizor.Forms.MaterialForm
         return true;
     }
 
+    private string NameForDns(string primary)
+    {
+        var card = _dnsCards.FirstOrDefault(c => string.Equals(c.Entry.Primary, primary, StringComparison.OrdinalIgnoreCase));
+        return card?.Entry.Name ?? primary;
+    }
+
+    private void PulseCard(string primary)
+    {
+        var card = _dnsCards.FirstOrDefault(c => string.Equals(c.Entry.Primary, primary, StringComparison.OrdinalIgnoreCase));
+        if (card == null || !card.Visible) return;
+        try { flowDns.ScrollControlIntoView(card); } catch { }
+        card.Pulse();
+    }
+
     private (bool ok, Func<string> message) ApplyServers(AdapterInfo adapter, string[] servers)
     {
         DnsBackup.Save(adapter, servers);
         bool wasDown = !adapter.IsUp;
+        var previous = DnsBackup.CurrentServers(adapter);
+        bool verify = AppSettings.AutoRollback && servers != null && servers.Length > 0 && adapter.IsConnected
+                      && !previous.SequenceEqual(servers);
+        string adapterId = adapter.Id;
+        _suppressWatchUntil = DateTime.UtcNow.AddSeconds(20);
 
         Cursor = Cursors.WaitCursor;
         var (ok, msg) = NetworkHelper.SetDns(adapter, servers);
@@ -650,6 +803,19 @@ public partial class MainForm : ReaLTaiizor.Forms.MaterialForm
             var inner = msg;
             msg = () => inner() + L.T("adapterDisabledNote");
         }
+        if (ok)
+        {
+            AppSettings.LastDns = servers != null && servers.Length > 0 ? servers : null;
+            AppSettings.LastAdapterId = adapterId;
+        }
+        if (ok && servers != null && servers.Length > 0)
+        {
+            SoundHelper.PlayApply();
+            PulseCard(servers[0]);
+            StatsStore.RecordApply(servers[0], NameForDns(servers[0]));
+        }
+        if (ok && AppSettings.SmartDns && !_smartApplying) _ = LearnSmartAsync(adapter, servers);
+        if (ok && verify) _ = VerifyAfterApplyAsync(adapterId, servers, previous);
         return (ok, msg);
     }
 
@@ -730,6 +896,571 @@ public partial class MainForm : ReaLTaiizor.Forms.MaterialForm
         SetStatusKey("restored", false);
     }
 
+    private MiniForm _mini;
+    private AlertForm _alert;
+    private System.Windows.Forms.Timer _watchTimer;
+    private bool _watchBusy;
+    private DateTime _suppressWatchUntil = DateTime.MinValue;
+    private sealed class KnownDns { public string Key; public bool Static; public string[] Servers; }
+    private readonly Dictionary<string, KnownDns> _known = new();
+
+    private string GetTestServer()
+    {
+        string typed = txtDns1.Text.Trim();
+        if (DnsListService.IsIPv4(typed)) return typed;
+        var fromAdapter = SelectedAdapter()?.DnsServers?.FirstOrDefault(DnsListService.IsIPv4);
+        return fromAdapter ?? "8.8.8.8";
+    }
+
+    private void btnCompare_Click(object sender, EventArgs e)
+    {
+        using var f = new CompareForm(_dnsCards.Select(c => c.Entry).ToList(), entry => TrayApply(entry));
+        f.ShowDialog(this);
+    }
+
+    private void btnStats_Click(object sender, EventArgs e)
+    {
+        using var f = new StatsForm();
+        f.ShowDialog(this);
+    }
+
+    private void btnSettings_Click(object sender, EventArgs e)
+    {
+        using var f = new SettingsForm(GetTestServer());
+        f.SettingsImported += OnSettingsImported;
+        f.ShowDialog(this);
+    }
+
+    private void OnSettingsImported()
+    {
+        DnsProbe.CustomDomain = AppSettings.TestDomain;
+        ConfigureAutoTimer();
+        ConfigureWatcher();
+        UpdateMini();
+        btnView.Glyph = AppSettings.CompactCards ? Icons.Grid : Icons.List;
+        if (_loaded)
+        {
+            BuildDnsCards(DnsListService.LoadAll());
+            foreach (var c in _dnsCards) c.Compact = AppSettings.CompactCards;
+        }
+    }
+
+    public void UpdateMini()
+    {
+        if (AppSettings.MiniMode)
+        {
+            if (_mini != null && !_mini.IsDisposed) return;
+            _mini = new MiniForm(this);
+            _mini.FormClosed += (s, e) =>
+            {
+                _mini = null;
+                if (!_exit && AppSettings.MiniMode) AppSettings.MiniMode = false;
+            };
+            _mini.Show();
+        }
+        else if (_mini != null && !_mini.IsDisposed)
+        {
+            _mini.Close();
+        }
+    }
+
+    private System.Windows.Forms.Timer _watchDebounce;
+    private bool _watchPending;
+    private bool _netHooked;
+
+    private void OnNetEvent(object sender, EventArgs e)
+    {
+        try
+        {
+            if (IsDisposed || !IsHandleCreated) return;
+            BeginInvoke(new Action(() =>
+            {
+                if (_watchDebounce == null) return;
+                _watchDebounce.Stop();
+                _watchDebounce.Start();
+            }));
+        }
+        catch { }
+    }
+
+    private void HookNet(bool on)
+    {
+        if (on == _netHooked) return;
+        _netHooked = on;
+        if (on)
+        {
+            System.Net.NetworkInformation.NetworkChange.NetworkAddressChanged += OnNetEvent;
+            System.Net.NetworkInformation.NetworkChange.NetworkAvailabilityChanged += OnNetEvent;
+        }
+        else
+        {
+            System.Net.NetworkInformation.NetworkChange.NetworkAddressChanged -= OnNetEvent;
+            System.Net.NetworkInformation.NetworkChange.NetworkAvailabilityChanged -= OnNetEvent;
+        }
+    }
+
+    public void ConfigureWatcher()
+    {
+        _watchTimer?.Stop();
+        _watchDebounce?.Stop();
+        _known.Clear();
+        bool watch = AppSettings.WatchDnsChanges;
+        bool smart = AppSettings.SmartDns;
+        if (!watch && !smart)
+        {
+            HookNet(false);
+            return;
+        }
+        if (_watchTimer == null)
+        {
+            _watchTimer = new System.Windows.Forms.Timer { Interval = 8000 };
+            _watchTimer.Tick += async (s, e) => await WatchTickAsync();
+        }
+        if (_watchDebounce == null)
+        {
+            _watchDebounce = new System.Windows.Forms.Timer { Interval = 500 };
+            _watchDebounce.Tick += async (s, e) =>
+            {
+                _watchDebounce.Stop();
+                if (AppSettings.WatchDnsChanges) await WatchTickAsync();
+                if (AppSettings.SmartDns) await SmartDnsTickAsync();
+            };
+        }
+        if (watch) _watchTimer.Start();
+        HookNet(true);
+        if (watch) _ = WatchTickAsync();
+        if (smart)
+        {
+            _smartLastKey = null;
+            _ = SmartDnsTickAsync();
+        }
+    }
+
+    private bool _smartBusy;
+    private bool _smartApplying;
+    private string _smartLastKey;
+
+    private async Task LearnSmartAsync(AdapterInfo adapter, string[] servers)
+    {
+        try
+        {
+            string key = await Task.Run(() => NetKey.Get(adapter));
+            if (string.IsNullOrEmpty(key)) return;
+            AppSettings.SmartSet(key, servers != null && servers.Length > 0 ? servers : null);
+        }
+        catch { }
+    }
+
+    private async Task SmartDnsTickAsync()
+    {
+        if (_smartBusy || IsDisposed) return;
+        _smartBusy = true;
+        try
+        {
+            var adapters = await Task.Run(() => NetworkHelper.GetPhysicalAdapters());
+            var a = adapters.FirstOrDefault(x => x.IsConnected);
+            if (a == null)
+            {
+                _smartLastKey = null;
+                return;
+            }
+            string key = await Task.Run(() => NetKey.Get(a));
+            if (string.IsNullOrEmpty(key) || key == _smartLastKey) return;
+            _smartLastKey = key;
+
+            var map = AppSettings.SmartGet(key);
+            if (map == null) return;
+            var cur = (a.DnsServers ?? new List<string>()).ToArray();
+            if (a.IsStaticDns && cur.SequenceEqual(map)) return;
+
+            _smartApplying = true;
+            (bool ok, Func<string> msg) r;
+            try { r = ApplyServers(a, map); }
+            finally { _smartApplying = false; }
+
+            string net = NetKey.Pretty(key);
+            Func<string> build = r.ok ? () => L.F("smartApplied", net, map[0]) : r.msg;
+            SetStatusF(build, !r.ok);
+            _tray?.Notify("DNSphere", build(), null);
+        }
+        catch { }
+        finally { _smartBusy = false; }
+    }
+
+    private async Task WatchTickAsync()
+    {
+        if (IsDisposed) return;
+        if (_watchBusy)
+        {
+            _watchPending = true;
+            return;
+        }
+        _watchBusy = true;
+        try
+        {
+            var adapters = await Task.Run(() => NetworkHelper.GetPhysicalAdapters());
+            bool suppress = DateTime.UtcNow < _suppressWatchUntil;
+            foreach (var a in adapters.Where(x => x.IsConnected))
+            {
+                var servers = (a.DnsServers ?? new List<string>()).ToArray();
+                string key = string.Join(",", servers);
+                if (_known.TryGetValue(a.Id, out var old) && old.Key != key && !suppress && (a.IsStaticDns || old.Static))
+                {
+                    string id = a.Id, name = a.Name;
+                    var prev = old;
+                    string was = prev.Static ? prev.Key : L.T("dnsAutoWord");
+                    string now = a.IsStaticDns ? key : L.T("dnsAutoWord");
+                    StatsStore.RecordExternal();
+                    ShowAlert(name, was, now, () => RevertExternal(id, prev));
+                }
+                _known[a.Id] = new KnownDns { Key = key, Static = a.IsStaticDns, Servers = servers };
+            }
+        }
+        catch { }
+        finally
+        {
+            _watchBusy = false;
+            if (_watchPending && !IsDisposed)
+            {
+                _watchPending = false;
+                _ = WatchTickAsync();
+            }
+        }
+    }
+
+    private void ShowAlert(string name, string was, string now, Action revert)
+    {
+        _alert?.Close();
+        var f = new AlertForm(name, was, now, revert);
+        f.FormClosed += (s, e) => { if (_alert == f) _alert = null; };
+        _alert = f;
+        f.AvoidOverlap(_mini);
+        f.Show();
+    }
+
+    private void ShowNotice(string message, bool isError)
+    {
+        _alert?.Close();
+        var f = new AlertForm(message, isError);
+        f.FormClosed += (s, e) => { if (_alert == f) _alert = null; };
+        _alert = f;
+        f.AvoidOverlap(_mini);
+        f.Show();
+    }
+
+    private async void RevertExternal(string id, KnownDns prev)
+    {
+        try
+        {
+            var adapter = await Task.Run(() => NetworkHelper.GetPhysicalAdapters().FirstOrDefault(a => a.Id == id));
+            if (adapter == null) return;
+            _suppressWatchUntil = DateTime.UtcNow.AddSeconds(20);
+            var target = prev.Static ? prev.Servers : null;
+            var (ok, _) = await Task.Run(() => NetworkHelper.SetDns(adapter, target));
+            if (IsDisposed) return;
+            LoadAdapters();
+            ShowNotice(ok ? L.F("dnsRestoredExt", adapter.Name) : L.T("rollbackFail"), !ok);
+        }
+        catch { }
+    }
+
+    public DnsEntry AutoBest { get; private set; }
+    public long AutoBestMs { get; private set; }
+
+    private System.Windows.Forms.Timer _autoTimer;
+    private bool _autoBusy;
+    private bool _tipBusy;
+
+    private void DnsCard_History(DnsCard card)
+    {
+        using var f = new HistoryForm(card.Entry);
+        f.ShowDialog(this);
+    }
+
+    private async Task VerifyAfterApplyAsync(string adapterId, string[] servers, List<string> previous)
+    {
+        try
+        {
+            await Task.Delay(1200);
+            bool alive = false;
+            foreach (var sv in servers)
+            {
+                if (await DnsProbe.AverageAsync(sv, 2, 1500) >= 0) { alive = true; break; }
+            }
+            if (alive || IsDisposed) return;
+
+            var target = previous.Count > 0 ? previous.ToArray() : null;
+            var fresh = await Task.Run(() => NetworkHelper.GetPhysicalAdapters().FirstOrDefault(a => a.Id == adapterId));
+            if (fresh == null) return;
+            _suppressWatchUntil = DateTime.UtcNow.AddSeconds(20);
+            var (ok, _) = await Task.Run(() => NetworkHelper.SetDns(fresh, target));
+            if (IsDisposed) return;
+            LoadAdapters();
+            if (ok) FillDnsFromSelected();
+            if (ok) StatsStore.RecordRollback();
+            string key = ok ? "rolledBack" : "rollbackFail";
+            SetStatusKey(key, true);
+            ShowNotice(L.T(key), !ok);
+        }
+        catch { }
+    }
+
+    public void SetAutoTest(int minutes)
+    {
+        AppSettings.AutoTestMinutes = minutes;
+        ConfigureAutoTimer();
+    }
+
+    private void ConfigureAutoTimer()
+    {
+        _autoTimer?.Stop();
+        int h = AppSettings.AutoTestMinutes;
+        if (h <= 0) return;
+        if (_autoTimer == null)
+        {
+            _autoTimer = new System.Windows.Forms.Timer();
+            _autoTimer.Tick += async (s, e) => await RunAutoTestAsync(false);
+        }
+        _autoTimer.Interval = (int)Math.Min(int.MaxValue, h * 60_000L);
+        _autoTimer.Start();
+    }
+
+    public async Task RunAutoTestAsync(bool manual)
+    {
+        if (_autoBusy) return;
+        _autoBusy = true;
+        try
+        {
+            var list = DnsListService.LoadAll();
+            if (list.Count == 0) return;
+
+            var results = new long[list.Count];
+            using var gate = new SemaphoreSlim(AppSettings.TestParallel);
+            await Task.WhenAll(list.Select(async (entry, i) =>
+            {
+                await gate.WaitAsync();
+                try
+                {
+                    results[i] = await DnsProbe.AverageAsync(entry.Primary, AppSettings.TestCount, AppSettings.TestTimeout);
+                    PingHistory.Add(entry.Primary, results[i]);
+                    StatsStore.RecordPing(entry.Primary, entry.Name, results[i]);
+                }
+                finally { gate.Release(); }
+            }));
+            PingHistory.Save();
+
+            int bi = -1;
+            for (int i = 0; i < results.Length; i++)
+                if (results[i] >= 0 && (bi < 0 || results[i] < results[bi])) bi = i;
+            int okCount = results.Count(r => r >= 0);
+
+            var adapters = await Task.Run(() => NetworkHelper.GetPhysicalAdapters());
+            var cur = PickTrayAdapter(adapters);
+            string curDns = cur?.DnsServers?.FirstOrDefault();
+            long curMs = curDns != null ? await DnsProbe.AverageAsync(curDns, AppSettings.TestCount, AppSettings.TestTimeout) : -1;
+
+            if (bi >= 0 && curDns != list[bi].Primary && (curMs < 0 || results[bi] + AppSettings.AutoMinGain < curMs))
+            {
+                AutoBest = list[bi];
+                AutoBestMs = results[bi];
+                string curText = curMs >= 0 ? curMs + " ms" : L.T("autoCurrentNone");
+                var bestEntry = AutoBest;
+                if (AppSettings.AutoApplyBest && cur != null && cur.IsConnected)
+                {
+                    var servers = new List<string> { bestEntry.Primary };
+                    if (!string.IsNullOrWhiteSpace(bestEntry.Secondary)) servers.Add(bestEntry.Secondary);
+                    string adapterName = cur.Name;
+                    var (ok, msg) = ApplyServers(cur, servers.ToArray());
+                    Func<string> done = ok ? () => L.F("autoBestApplied", bestEntry.Name, adapterName) : msg;
+                    SetStatusF(done, !ok);
+                    _tray?.Notify("DNSphere", done(), null);
+                    if (ok) AutoBest = null;
+                    return;
+                }
+                _tray?.NotifyAction("DNSphere", L.F("autoFound", bestEntry.Name, AutoBestMs, curText), () => TrayApply(bestEntry));
+            }
+            else
+            {
+                AutoBest = null;
+                if (manual) _tray?.Notify("DNSphere", L.F("testDone", okCount, list.Count), null);
+            }
+        }
+        catch { }
+        finally { _autoBusy = false; }
+    }
+
+    private AdapterInfo PickTrayAdapter(List<AdapterInfo> adapters)
+    {
+        if (adapters == null || adapters.Count == 0) return null;
+        string sel = _selected?.Adapter.Id;
+        return adapters.FirstOrDefault(a => a.Id == sel)
+            ?? adapters.FirstOrDefault(a => a.IsConnected)
+            ?? adapters[0];
+    }
+
+    public async void RefreshTrayInfo()
+    {
+        try
+        {
+            var adapters = await Task.Run(() => NetworkHelper.GetPhysicalAdapters());
+            if (!IsDisposed) ApplyTrayInfo(adapters);
+        }
+        catch { }
+    }
+
+    private void ApplyTrayInfo(List<AdapterInfo> adapters)
+    {
+        if (_tray == null) return;
+        var state = adapters.Any(a => a.IsConnected) ? TrayIcon.TrayState.Ok
+                  : adapters.Any(a => a.IsUp) ? TrayIcon.TrayState.Warn
+                  : TrayIcon.TrayState.Off;
+        _tray.SetState(state);
+
+        var cur = PickTrayAdapter(adapters);
+        string dns = cur?.DnsServers?.FirstOrDefault();
+        long last = dns != null ? PingHistory.Last(dns) : -1;
+        string label = dns ?? L.T("trayNoDns");
+        _tray.SetTip(last >= 0 ? $"DNSphere — {label} ({last} ms)" : $"DNSphere — {label}");
+
+        if (dns != null && !_tipBusy) _ = ProbeTipAsync(dns);
+    }
+
+    private async Task ProbeTipAsync(string dns)
+    {
+        _tipBusy = true;
+        try
+        {
+            long ms = await DnsProbe.AverageAsync(dns, 1, 1200);
+            if (IsDisposed) return;
+            _tray?.SetTip(ms >= 0 ? $"DNSphere — {dns} ({ms} ms)" : $"DNSphere — {dns}");
+        }
+        catch { }
+        finally { _tipBusy = false; }
+    }
+
+    private void btnProfiles_Click(object sender, EventArgs e)
+    {
+        var menu = new ContextMenuStrip
+        {
+            Font = UiFont.Get(10F),
+            RightToLeft = L.Rtl ? RightToLeft.Yes : RightToLeft.No,
+            ShowImageMargin = true
+        };
+        var imgs = new List<Image>();
+        Image Ic(string glyph)
+        {
+            var bmp = Icons.Render(glyph, 18, ThemeManager.Current.A1);
+            imgs.Add(bmp);
+            return bmp;
+        }
+        menu.Closed += (s, a) => BeginInvoke(new Action(() =>
+        {
+            menu.Dispose();
+            foreach (var im in imgs) im.Dispose();
+        }));
+
+        var list = ProfileStore.Load();
+        if (list.Count == 0) menu.Items.Add(new ToolStripMenuItem(L.T("profileNone")) { Enabled = false, Image = Ic(Icons.Info) });
+        foreach (var pr in list)
+        {
+            var cp = pr;
+            var it = new ToolStripMenuItem(pr.Name + "  (" + pr.Dns1 + ")") { Image = Ic(Icons.Person) };
+            it.Click += (s, a) =>
+            {
+                _suppressDnsEvent = true;
+                txtDns1.Text = cp.Dns1 ?? "";
+                txtDns2.Text = cp.Dns2 ?? "";
+                _suppressDnsEvent = false;
+                SyncDnsSelectionWithText();
+                btnApply_Click(this, EventArgs.Empty);
+            };
+            menu.Items.Add(it);
+        }
+
+        menu.Items.Add(new ToolStripSeparator());
+        var save = new ToolStripMenuItem(L.T("profileSave")) { Image = Ic("\uE74E") };
+        save.Click += (s, a) => SaveProfile();
+        menu.Items.Add(save);
+
+        if (list.Count > 0)
+        {
+            var del = new ToolStripMenuItem(L.T("profileDelete")) { Image = Ic(Icons.Delete) };
+            foreach (var pr in list)
+            {
+                string name = pr.Name;
+                var di = new ToolStripMenuItem(name) { Image = Ic(Icons.Delete) };
+                di.Click += (s, a) =>
+                {
+                    ProfileStore.Delete(name);
+                    SetStatusKey("profileDeleted", false, name);
+                };
+                del.DropDownItems.Add(di);
+            }
+            menu.Items.Add(del);
+        }
+
+        UiFont.ApplyMenu(menu);
+        menu.Show(btnProfiles, new Point(0, 0), ToolStripDropDownDirection.AboveRight);
+    }
+
+    private void SaveProfile()
+    {
+        if (!IsValidIPv4(txtDns1.Text, out string d1))
+        {
+            SetStatusKey("dns1Invalid", true);
+            txtDns1.Focus();
+            return;
+        }
+        string d2 = "";
+        if (!string.IsNullOrWhiteSpace(txtDns2.Text))
+        {
+            if (!IsValidIPv4(txtDns2.Text, out d2))
+            {
+                SetStatusKey("dns2Invalid", true);
+                txtDns2.Focus();
+                return;
+            }
+        }
+
+        string name = PromptForm.Ask(this, L.T("profiles"), L.T("profileName"));
+        if (string.IsNullOrWhiteSpace(name)) return;
+        ProfileStore.Save(name, d1, d2);
+        SetStatusKey("profileSaved", false, name);
+    }
+
+    protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+    {
+        switch (keyData)
+        {
+            case Keys.Control | Keys.F:
+                txtSearch.FocusInput();
+                return true;
+            case Keys.F5:
+                btnRefresh_Click(this, EventArgs.Empty);
+                return true;
+            case Keys.Control | Keys.Return:
+                btnApply_Click(this, EventArgs.Empty);
+                return true;
+            case Keys.Control | Keys.T:
+                if (btnPingAll.Enabled) btnPingAll_Click(this, EventArgs.Empty);
+                return true;
+            case Keys.Control | Keys.B:
+                if (btnBest.Enabled) btnBest_Click(this, EventArgs.Empty);
+                return true;
+            case Keys.Control | Keys.L:
+                L.Toggle();
+                return true;
+            case Keys.Escape:
+                if (!string.IsNullOrEmpty(txtSearch.Text))
+                {
+                    txtSearch.Text = "";
+                    return true;
+                }
+                break;
+        }
+        return base.ProcessCmdKey(ref msg, keyData);
+    }
+
     public void TrayApply(DnsEntry entry)
     {
         InitData();
@@ -744,6 +1475,7 @@ public partial class MainForm : ReaLTaiizor.Forms.MaterialForm
         if (!string.IsNullOrWhiteSpace(entry.Secondary)) list.Add(entry.Secondary);
 
         string adapterName = adapter.Name;
+        AutoBest = null;
         var (ok, msg) = ApplyServers(adapter, list.ToArray());
         string entryName = entry.Name;
         Func<string> build = ok ? () => L.F("trayApplied", entryName, adapterName) : msg;
@@ -770,6 +1502,7 @@ public partial class MainForm : ReaLTaiizor.Forms.MaterialForm
     public async void TrayFlush()
     {
         var (ok, msg) = await Task.Run(NetworkHelper.FlushDnsCache);
+        if (ok) SoundHelper.PlayFlush();
         SetStatusF(msg, !ok);
         _tray?.Notify("DNSphere", msg(), null);
     }
@@ -789,6 +1522,7 @@ public partial class MainForm : ReaLTaiizor.Forms.MaterialForm
         try
         {
             var (ok, msg) = await Task.Run(NetworkHelper.FlushDnsCache);
+            if (ok) SoundHelper.PlayFlush();
             SetStatusF(msg, !ok);
         }
         finally { btnFlush.Enabled = true; }
@@ -843,5 +1577,13 @@ public partial class MainForm : ReaLTaiizor.Forms.MaterialForm
 
         statusRenderer.Kind = empty ? StatusKind.Neutral : (error ? StatusKind.Error : StatusKind.Ok);
         statusStrip.Invalidate();
+    }
+
+    private void MainForm_Shown(object sender, EventArgs e)
+    {
+        this.TopMost = true;
+        this.Activate();
+        this.TopMost = false;
+        this.Focus();
     }
 }

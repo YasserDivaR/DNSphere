@@ -11,12 +11,12 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <SuppressTfmSupportBuildWarnings>true</SuppressTfmSupportBuildWarnings>
     <NeutralLanguage>fa</NeutralLanguage>
-    <AssemblyVersion>2.0.2.6</AssemblyVersion>
-    <FileVersion>2.0.2.6</FileVersion>
+    <AssemblyVersion>2027.1</AssemblyVersion>
+    <FileVersion>2027.1</FileVersion>
     <Company>YasserDivar.ir</Company>
-    <Copyright>2026.11 @YasserDivar</Copyright>
+    <Copyright>2027.1 @YasserDivar</Copyright>
     <PackageProjectUrl>https://yasserdivar.ir/best-dns-configuration/</PackageProjectUrl>
-    <Version>$(VersionPrefix)</Version>
+    <Version>2027.1</Version>
     <StartupObject>DNSphere.Program</StartupObject>
     <Product>$(AssemblyName)</Product>
     <PackageIcon>DNSphere.ico</PackageIcon>
@@ -30,8 +30,34 @@
     <EmbeddedResource Include="Fonts\*.ttf" />
     <EmbeddedResource Include="Fonts\*.otf" />
   </ItemGroup>
+
+
+  <ItemGroup>
+    <None Remove="Sounds\ApplyDNS.wav" />
+    <None Remove="Sounds\Bell.wav" />
+    <None Remove="Sounds\Chime.wav" />
+    <None Remove="Sounds\Crystal.wav" />
+    <None Remove="Sounds\Drop.wav" />
+    <None Remove="Sounds\FlushDNS.wav" />
+    <None Remove="Sounds\Pulse.wav" />
+    <None Remove="Sounds\Radar.wav" />
+    <None Remove="Sounds\Rise.wav" />
+    <None Remove="Sounds\Wood.wav" />
+  </ItemGroup>
   <ItemGroup>
     <Content Include="DNSphere.ico" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Sounds\ApplyDNS.wav" />
+    <EmbeddedResource Include="Sounds\Bell.wav" />
+    <EmbeddedResource Include="Sounds\Chime.wav" />
+    <EmbeddedResource Include="Sounds\Crystal.wav" />
+    <EmbeddedResource Include="Sounds\Drop.wav" />
+    <EmbeddedResource Include="Sounds\FlushDNS.wav" />
+    <EmbeddedResource Include="Sounds\Pulse.wav" />
+    <EmbeddedResource Include="Sounds\Radar.wav" />
+    <EmbeddedResource Include="Sounds\Rise.wav" />
+    <EmbeddedResource Include="Sounds\Wood.wav" />
   </ItemGroup>
 
   <ItemGroup>
@@ -44,6 +70,22 @@
       <Pack>True</Pack>
       <PackagePath>\</PackagePath>
     </None>
+    <None Update="Properties\Settings.settings">
+      <Generator>SettingsSingleFileGenerator</Generator>
+      <LastGenOutput>Settings.Designer.cs</LastGenOutput>
+    </None>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Folder Include="Fonts\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Update="Properties\Settings.Designer.cs">
+      <DesignTimeSharedInput>True</DesignTimeSharedInput>
+      <AutoGen>True</AutoGen>
+      <DependentUpon>Settings.settings</DependentUpon>
+    </Compile>
   </ItemGroup>
 
 </Project>

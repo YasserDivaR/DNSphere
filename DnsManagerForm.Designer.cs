@@ -47,6 +47,7 @@ partial class DnsManagerForm
 
         lblTitle.AutoSize = false;
         lblTitle.RightToLeft = RightToLeft.Yes;
+        lblTitle.Tag = "medium";
         lblTitle.TextAlign = ContentAlignment.MiddleLeft;
         lblTitle.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         lblTitle.BackColor = Color.Transparent;
@@ -69,7 +70,7 @@ partial class DnsManagerForm
         lblInfo.ForeColor = Color.FromArgb(71, 85, 105);
         lblInfo.Location = new Point(20, 38);
         lblInfo.Size = new Size(640, 22);
-        lblInfo.Text = "کارت‌هایی با آیکون شخص، شخصی‌اند. DNSهای آنلاین را برای ویرایش، با «افزودن» کپی کنید.";
+        lblInfo.Text = "کارت‌هایی با آیکون شخص، شخصی‌اند. DNSهای آنلاین را برای ویرایش، با افزودن کپی کنید.";
 
         frame.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
         frame.Role = ThemeRole.Dns;
@@ -160,6 +161,8 @@ partial class DnsManagerForm
         btnDelete.Click += btnDelete_Click;
 
         btnImport.Dock = DockStyle.Fill;
+        btnImport.Primary = true;
+        btnImport.Role = ThemeRole.Secondary;
         btnImport.Glyph = Icons.Download;
         btnImport.Text = "Import (JSON)";
         btnImport.Margin = new Padding(0, 0, 11, 16);
@@ -167,6 +170,8 @@ partial class DnsManagerForm
         btnImport.Click += btnImport_Click;
 
         btnExport.Dock = DockStyle.Fill;
+        btnExport.Primary = true;
+        btnExport.Role = ThemeRole.Secondary;
         btnExport.Glyph = Icons.Upload;
         btnExport.Text = "Export (JSON)";
         btnExport.Margin = new Padding(5, 0, 5, 16);

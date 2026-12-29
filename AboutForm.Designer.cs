@@ -12,6 +12,7 @@ partial class AboutForm
 
     private void InitializeComponent()
     {
+        System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(AboutForm));
         body = new BodyPanel();
         card = new BoxPanel();
         logo = new Label();
@@ -21,101 +22,29 @@ partial class AboutForm
         lblDev = new Label();
         lblDesc = new Label();
         lblSite = new LinkLabel();
-        btnClose = new IconButton();
+        boxKeys = new BoxPanel();
+        keys = new KeysView();
         btnUpdate = new IconButton();
-
+        btnClose = new IconButton();
         body.SuspendLayout();
         card.SuspendLayout();
+        boxKeys.SuspendLayout();
         SuspendLayout();
-
+        // 
+        // body
+        // 
+        body.Controls.Add(card);
+        body.Controls.Add(boxKeys);
+        body.Controls.Add(btnUpdate);
+        body.Controls.Add(btnClose);
         body.Location = new Point(2, 64);
-        body.Size = new Size(540, 574);
+        body.Name = "body";
+        body.Size = new Size(786, 574);
         body.TabIndex = 0;
-
-        card.Radius = 16;
-        card.Location = new Point(20, 20);
-        card.Size = new Size(500, 470);
-        card.TabIndex = 0;
-
-        logo.AutoSize = false;
-        logo.Text = Icons.Globe;
-        logo.TextAlign = ContentAlignment.MiddleCenter;
-        logo.Location = new Point(214, 20);
-        logo.Size = new Size(72, 72);
-
-        lblName.AutoSize = false;
-        lblName.Text = "DNSphere";
-        lblName.TextAlign = ContentAlignment.MiddleCenter;
-        lblName.Location = new Point(10, 104);
-        lblName.Size = new Size(480, 28);
-
-        lblSlogan.AutoSize = false;
-        lblSlogan.Text = "Ignite Your Network. Discover. Analyze. Optimize.";
-        lblSlogan.TextAlign = ContentAlignment.MiddleCenter;
-        lblSlogan.Location = new Point(10, 134);
-        lblSlogan.Size = new Size(480, 24);
-
-        lblVersion.AutoSize = false;
-        lblVersion.Text = "Version 2026.11";
-        lblVersion.TextAlign = ContentAlignment.MiddleCenter;
-        lblVersion.Location = new Point(10, 160);
-        lblVersion.Size = new Size(480, 24);
-
-        lblDev.AutoSize = false;
-        lblDev.RightToLeft = RightToLeft.Yes;
-        lblDev.Text = "توسعه دهنده : YasserDivar";
-        lblDev.TextAlign = ContentAlignment.MiddleCenter;
-        lblDev.Location = new Point(10, 186);
-        lblDev.Size = new Size(480, 24);
-
-        lblDesc.AutoSize = false;
-        lblDesc.RightToLeft = RightToLeft.Yes;
-        lblDesc.TextAlign = ContentAlignment.TopLeft;
-        lblDesc.Location = new Point(20, 214);
-        lblDesc.Size = new Size(460, 216);
-        lblDesc.Text =
-            "DNSphere ابزاری برای مشاهده و تنظیم سریع DNS روی کارت‌های شبکه است.\r\n\r\n" +
-            "• نمایش کارت‌های شبکه‌ی فعال و غیرفعال\r\n" +
-            "• انتخاب خودکار کارت متصل به اینترنت\r\n" +
-            "• لیست DNSهای عمومی با بروزرسانی آنلاین\r\n" +
-            "• پینگ و مرتب‌سازی DNSها بر اساس سرعت\r\n" +
-            "• مدیریت لیست DNS شخصی (Import و Export)\r\n" +
-            "• پاک‌سازی کش DNS (Flush DNS)";
-
-        lblSite.AutoSize = false;
-        lblSite.Text = "https://yasserdivar.ir/best-dns-configuration/";
-        lblSite.TextAlign = ContentAlignment.MiddleCenter;
-        lblSite.LinkBehavior = LinkBehavior.HoverUnderline;
-        lblSite.Location = new Point(10, 436);
-        lblSite.Size = new Size(480, 26);
-        lblSite.TabIndex = 1;
-        lblSite.TabStop = true;
-        lblSite.LinkClicked += lblSite_LinkClicked;
-
-        btnUpdate.Glyph = Icons.Refresh;
-        btnUpdate.Primary = false;
-        btnUpdate.Text = "بررسی بروزرسانی";
-        btnUpdate.Radius = 17;
-        btnUpdate.Location = new Point(60, 508);
-        btnUpdate.Size = new Size(250, 36);
-        btnUpdate.TabIndex = 2;
-        btnUpdate.Click += btnUpdate_Click;
-
-        btnClose.Glyph = Icons.Check;
-        btnClose.Primary = true;
-        btnClose.Text = "بستن";
-        btnClose.Radius = 17;
-        btnClose.Location = new Point(324, 508);
-        btnClose.Size = new Size(160, 36);
-        btnClose.TabIndex = 1;
-        btnClose.Click += btnClose_Click;
-
-        AutoScaleMode = AutoScaleMode.None;
-        ClientSize = new Size(544, 640);
-        ShowInTaskbar = false;
-        StartPosition = FormStartPosition.CenterParent;
-        Text = "DNSphere";
-
+        // 
+        // card
+        // 
+        card.BorderColor = Color.FromArgb(189, 208, 249);
         card.Controls.Add(logo);
         card.Controls.Add(lblName);
         card.Controls.Add(lblSlogan);
@@ -123,14 +52,145 @@ partial class AboutForm
         card.Controls.Add(lblDev);
         card.Controls.Add(lblDesc);
         card.Controls.Add(lblSite);
-
-        body.Controls.Add(card);
-        body.Controls.Add(btnUpdate);
-        body.Controls.Add(btnClose);
+        card.FillColor = Color.FromArgb(237, 242, 253);
+        card.Location = new Point(20, 20);
+        card.Name = "card";
+        card.Radius = 16;
+        card.Role = ThemeRole.Adapters;
+        card.Size = new Size(500, 470);
+        card.StripeColor = Color.Empty;
+        card.TabIndex = 0;
+        // 
+        // logo
+        // 
+        logo.Location = new Point(214, 20);
+        logo.Name = "logo";
+        logo.Size = new Size(72, 72);
+        logo.TabIndex = 0;
+        logo.Text = "";
+        logo.TextAlign = ContentAlignment.MiddleCenter;
+        // 
+        // lblName
+        // 
+        lblName.Location = new Point(10, 104);
+        lblName.Name = "lblName";
+        lblName.Size = new Size(480, 28);
+        lblName.TabIndex = 1;
+        lblName.Tag = "medium";
+        lblName.Text = "DNSphere";
+        lblName.TextAlign = ContentAlignment.MiddleCenter;
+        // 
+        // lblSlogan
+        // 
+        lblSlogan.Location = new Point(10, 134);
+        lblSlogan.Name = "lblSlogan";
+        lblSlogan.Size = new Size(480, 24);
+        lblSlogan.TabIndex = 2;
+        lblSlogan.Text = "Ignite Your Network. Discover. Analyze. Optimize.";
+        lblSlogan.TextAlign = ContentAlignment.MiddleCenter;
+        // 
+        // lblVersion
+        // 
+        lblVersion.Location = new Point(10, 160);
+        lblVersion.Name = "lblVersion";
+        lblVersion.Size = new Size(480, 24);
+        lblVersion.TabIndex = 3;
+        lblVersion.Text = "Version 2027.1";
+        lblVersion.TextAlign = ContentAlignment.MiddleCenter;
+        // 
+        // lblDev
+        // 
+        lblDev.Location = new Point(10, 186);
+        lblDev.Name = "lblDev";
+        lblDev.RightToLeft = RightToLeft.Yes;
+        lblDev.Size = new Size(480, 24);
+        lblDev.TabIndex = 4;
+        lblDev.Text = "توسعه دهنده : YasserDivar";
+        lblDev.TextAlign = ContentAlignment.MiddleCenter;
+        // 
+        // lblDesc
+        // 
+        lblDesc.Location = new Point(20, 214);
+        lblDesc.Name = "lblDesc";
+        lblDesc.RightToLeft = RightToLeft.Yes;
+        lblDesc.Size = new Size(460, 216);
+        lblDesc.TabIndex = 5;
+        lblDesc.Text = resources.GetString("lblDesc.Text");
+        // 
+        // lblSite
+        // 
+        lblSite.LinkBehavior = LinkBehavior.HoverUnderline;
+        lblSite.Location = new Point(10, 436);
+        lblSite.Name = "lblSite";
+        lblSite.Size = new Size(480, 26);
+        lblSite.TabIndex = 1;
+        lblSite.TabStop = true;
+        lblSite.Text = "https://yasserdivar.ir/dnsphere/";
+        lblSite.TextAlign = ContentAlignment.MiddleCenter;
+        lblSite.LinkClicked += lblSite_LinkClicked;
+        // 
+        // boxKeys
+        // 
+        boxKeys.BorderColor = Color.FromArgb(189, 208, 249);
+        boxKeys.Controls.Add(keys);
+        boxKeys.FillColor = Color.FromArgb(237, 242, 253);
+        boxKeys.Location = new Point(534, 20);
+        boxKeys.Name = "boxKeys";
+        boxKeys.Radius = 16;
+        boxKeys.Role = ThemeRole.Adapters;
+        boxKeys.Size = new Size(232, 470);
+        boxKeys.StripeColor = Color.Empty;
+        boxKeys.TabIndex = 3;
+        // 
+        // keys
+        // 
+        keys.Location = new Point(3, 3);
+        keys.Name = "keys";
+        keys.Size = new Size(226, 464);
+        keys.TabIndex = 0;
+        keys.TabStop = false;
+        keys.Title = "";
+        // 
+        // btnUpdate
+        // 
+        btnUpdate.Busy = false;
+        btnUpdate.Glyph = "";
+        btnUpdate.Location = new Point(20, 508);
+        btnUpdate.Name = "btnUpdate";
+        btnUpdate.Primary = false;
+        btnUpdate.Radius = 17;
+        btnUpdate.Role = ThemeRole.Primary;
+        btnUpdate.Size = new Size(330, 36);
+        btnUpdate.TabIndex = 2;
+        btnUpdate.Text = "بررسی بروزرسانی";
+        btnUpdate.Click += btnUpdate_Click;
+        // 
+        // btnClose
+        // 
+        btnClose.Busy = false;
+        btnClose.Glyph = "";
+        btnClose.Location = new Point(366, 508);
+        btnClose.Name = "btnClose";
+        btnClose.Primary = true;
+        btnClose.Radius = 17;
+        btnClose.Role = ThemeRole.Primary;
+        btnClose.Size = new Size(154, 36);
+        btnClose.TabIndex = 1;
+        btnClose.Text = "بستن";
+        btnClose.Click += btnClose_Click;
+        // 
+        // AboutForm
+        // 
+        AutoScaleMode = AutoScaleMode.None;
+        ClientSize = new Size(790, 640);
         Controls.Add(body);
-
-        card.ResumeLayout(false);
+        Name = "AboutForm";
+        ShowInTaskbar = false;
+        StartPosition = FormStartPosition.CenterParent;
+        Text = "DNSphere";
         body.ResumeLayout(false);
+        card.ResumeLayout(false);
+        boxKeys.ResumeLayout(false);
         ResumeLayout(false);
     }
 
@@ -143,6 +203,8 @@ partial class AboutForm
     private Label lblDev;
     private Label lblDesc;
     private LinkLabel lblSite;
+    private BoxPanel boxKeys;
+    private KeysView keys;
     private IconButton btnClose;
     private IconButton btnUpdate;
 }

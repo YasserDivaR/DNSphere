@@ -4,14 +4,39 @@ namespace DNSphere;
 
 public class IconButton : Control
 {
-    private readonly Font _fText = UiFont.Get(10F, FontStyle.Bold);
+    private readonly Font _fText = UiFont.GetMedium();
     private readonly Font _fIcon = Icons.GetFont(13F);
     private ThemeRole _role = ThemeRole.Primary;
-    private bool _hover;
     private bool _down;
+    private bool _busy;
+    private float _angle;
+    private readonly HoverAnim _anim;
+    private readonly System.Windows.Forms.Timer _spin = new() { Interval = 25 };
+
+    public bool Busy
+    {
+        get => _busy;
+        set
+        {
+            if (_busy == value) return;
+            _busy = value;
+            if (value) _spin.Start(); else _spin.Stop();
+            Invalidate();
+        }
+    }
 
     public string Glyph { get; set; } = "";
-    public bool Primary { get; set; }
+    private bool _primary;
+    public bool Primary
+    {
+        get => _primary;
+        set
+        {
+            if (_primary == value) return;
+            _primary = value;
+            Invalidate();
+        }
+    }
     public int Radius { get; set; } = 8;
 
     public ThemeRole Role
@@ -29,12 +54,14 @@ public class IconButton : Control
                  ControlStyles.Selectable, true);
         Cursor = Cursors.Hand;
         Size = new Size(200, 40);
+        _anim = new HoverAnim(Invalidate);
+        _spin.Tick += (s, e) => { _angle = (_angle + 14F) % 360F; Invalidate(); };
     }
 
     protected override void OnParentBackColorChanged(EventArgs e) { Invalidate(); base.OnParentBackColorChanged(e); }
     protected override void OnEnabledChanged(EventArgs e) { Invalidate(); base.OnEnabledChanged(e); }
-    protected override void OnMouseEnter(EventArgs e) { _hover = true; Invalidate(); base.OnMouseEnter(e); }
-    protected override void OnMouseLeave(EventArgs e) { _hover = false; _down = false; Invalidate(); base.OnMouseLeave(e); }
+    protected override void OnMouseEnter(EventArgs e) { _anim.To(true); base.OnMouseEnter(e); }
+    protected override void OnMouseLeave(EventArgs e) { _down = false; _anim.To(false); base.OnMouseLeave(e); }
     protected override void OnMouseDown(MouseEventArgs e) { _down = true; Invalidate(); base.OnMouseDown(e); }
     protected override void OnMouseUp(MouseEventArgs e) { _down = false; Invalidate(); base.OnMouseUp(e); }
     protected override void OnGotFocus(EventArgs e) { Invalidate(); base.OnGotFocus(e); }
@@ -49,6 +76,8 @@ public class IconButton : Control
         }
         base.OnKeyDown(e);
     }
+
+    public void PerformClickSafe() { if (Enabled) OnClick(EventArgs.Empty); }
 
     private static Color Mix(Color a, Color b, float t) => AppTheme.Mix(a, b, t);
 
@@ -75,16 +104,15 @@ public class IconButton : Control
         else if (Primary)
         {
             fill = _down ? Mix(accent, Color.Black, 0.30F)
-                 : _hover ? Mix(accent, Color.Black, 0.12F)
-                 : accent;
+                 : Mix(accent, Mix(accent, Color.Black, 0.12F), _anim.Value);
             border = fill;
-            fore = Color.White;
+            fore = (0.299F * accent.R + 0.587F * accent.G + 0.114F * accent.B) / 255F > 0.55F
+                ? Color.FromArgb(40, 28, 4) : Color.White;
         }
         else
         {
             fill = _down ? Mix(th.Surface, accent, 0.22F)
-                 : _hover ? Mix(th.Surface, accent, 0.10F)
-                 : th.Surface;
+                 : Mix(th.Surface, Mix(th.Surface, accent, 0.10F), _anim.Value);
             border = th.Dark ? Mix(accent, Color.White, 0.25F) : accent;
             fore = th.LabelColor(_role);
         }
@@ -94,9 +122,9 @@ public class IconButton : Control
 
         Size ts = TextRenderer.MeasureText(Text, _fText, new Size(int.MaxValue, int.MaxValue),
             TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | (L.Rtl ? TextFormatFlags.RightToLeft : TextFormatFlags.Left));
-        bool hasIcon = !string.IsNullOrEmpty(Glyph);
+        bool hasIcon = !string.IsNullOrEmpty(Glyph) || _busy;
         int iconW = hasIcon ? 22 : 0;
-        int gap = hasIcon ? 8 : 0;
+        int gap = hasIcon && !string.IsNullOrEmpty(Text) ? 8 : 0;
         int textW = Math.Min(ts.Width, Math.Max(10, Width - 16 - iconW - gap));
         int total = textW + gap + iconW;
         int x = Math.Max(8, (Width - total) / 2);
@@ -105,7 +133,9 @@ public class IconButton : Control
             TextFormatFlags.Right | (L.Rtl ? TextFormatFlags.RightToLeft : TextFormatFlags.Left) | TextFormatFlags.VerticalCenter |
             TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis);
 
-        if (hasIcon)
+        if (_busy)
+            Fx.Spinner(g, new Rectangle(x + textW + gap + 3, (Height - 16) / 2, 16, 16), fore, _angle);
+        else if (hasIcon)
             TextRenderer.DrawText(g, Glyph, _fIcon, new Rectangle(x + textW + gap, 0, iconW, Height), fore,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
     }
@@ -129,6 +159,8 @@ public class IconButton : Control
         {
             _fText.Dispose();
             _fIcon.Dispose();
+            _anim.Dispose();
+            _spin.Dispose();
         }
         base.Dispose(disposing);
     }

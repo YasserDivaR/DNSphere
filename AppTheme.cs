@@ -2,7 +2,7 @@ using System.Reflection;
 
 namespace DNSphere;
 
-public enum ThemeRole { Primary, Adapters, Dns, Actions, Bar, Danger }
+public enum ThemeRole { Primary, Adapters, Dns, Actions, Bar, Danger, Secondary }
 
 public class AppTheme
 {
@@ -18,15 +18,19 @@ public class AppTheme
     public Color A3 { get; init; }
     public Color BodyTop { get; init; }
     public Color BodyBottom { get; init; }
+    public Color DarkTint { get; init; }
 
-    public Color BoxBase => Dark ? Color.FromArgb(22, 30, 46) : Color.White;
-    public Color Surface => Dark ? Color.FromArgb(34, 46, 66) : Color.White;
-    public Color SurfaceHover => Dark ? Color.FromArgb(42, 56, 80) : Color.FromArgb(244, 247, 253);
-    public Color CardBorder => Dark ? Color.FromArgb(62, 76, 100) : Color.FromArgb(209, 216, 230);
+    private bool Tinted => Dark && DarkTint != Color.Empty && !DarkTint.IsEmpty;
+    private Color T(float t) => Mix(DarkTint, Color.White, t);
+
+    public Color BoxBase => Tinted ? T(0.05F) : Dark ? Color.FromArgb(22, 30, 46) : Color.White;
+    public Color Surface => Tinted ? T(0.11F) : Dark ? Color.FromArgb(34, 46, 66) : Color.White;
+    public Color SurfaceHover => Tinted ? T(0.16F) : Dark ? Color.FromArgb(42, 56, 80) : Color.FromArgb(244, 247, 253);
+    public Color CardBorder => Tinted ? T(0.24F) : Dark ? Color.FromArgb(62, 76, 100) : Color.FromArgb(209, 216, 230);
     public Color Text => Dark ? Color.FromArgb(226, 232, 240) : Color.FromArgb(30, 41, 59);
     public Color TextSub => Dark ? Color.FromArgb(160, 174, 192) : Color.FromArgb(71, 85, 105);
     public Color TextMuted => Dark ? Color.FromArgb(130, 144, 164) : Color.FromArgb(100, 116, 139);
-    public Color DisabledFill => Dark ? Color.FromArgb(40, 50, 68) : Color.FromArgb(232, 236, 244);
+    public Color DisabledFill => Tinted ? T(0.08F) : Dark ? Color.FromArgb(40, 50, 68) : Color.FromArgb(232, 236, 244);
     public Color DisabledText => Dark ? Color.FromArgb(96, 108, 128) : Color.FromArgb(148, 160, 180);
     public Color BarColor => BodyBottom;
     public Color OkText => LabelColor(ThemeRole.Adapters);
@@ -54,6 +58,7 @@ public class AppTheme
         ThemeRole.Adapters => A1,
         ThemeRole.Dns => A2,
         ThemeRole.Actions => A1,
+        ThemeRole.Secondary => A3,
         ThemeRole.Danger => Color.FromArgb(220, 38, 38),
         ThemeRole.Bar => Primary,
         _ => Primary
@@ -95,10 +100,24 @@ public static class ThemeManager
         },
         new AppTheme
         {
+            Key = "indigo", Name = "نیلی", Dark = false, Swatch = Color.FromArgb(79, 70, 229),
+            Primary = Color.FromArgb(67, 56, 202), PrimaryDark = Color.FromArgb(49, 46, 129), PrimaryLight = Color.FromArgb(165, 180, 252),
+            A1 = Color.FromArgb(79, 70, 229), A2 = Color.FromArgb(99, 102, 241), A3 = Color.FromArgb(124, 58, 237),
+            BodyTop = Color.FromArgb(245, 245, 255), BodyBottom = Color.FromArgb(229, 229, 252)
+        },
+        new AppTheme
+        {
             Key = "green", Name = "سبز", Dark = false, Swatch = Color.FromArgb(22, 163, 74),
             Primary = Color.FromArgb(21, 128, 61), PrimaryDark = Color.FromArgb(20, 83, 45), PrimaryLight = Color.FromArgb(74, 222, 128),
             A1 = Color.FromArgb(22, 163, 74), A2 = Color.FromArgb(5, 150, 105), A3 = Color.FromArgb(101, 163, 13),
             BodyTop = Color.FromArgb(244, 252, 247), BodyBottom = Color.FromArgb(220, 240, 228)
+        },
+        new AppTheme
+        {
+            Key = "lime", Name = "لیمویی", Dark = false, Swatch = Color.FromArgb(132, 204, 22),
+            Primary = Color.FromArgb(77, 124, 15), PrimaryDark = Color.FromArgb(54, 83, 20), PrimaryLight = Color.FromArgb(190, 242, 100),
+            A1 = Color.FromArgb(101, 163, 13), A2 = Color.FromArgb(77, 124, 15), A3 = Color.FromArgb(132, 204, 22),
+            BodyTop = Color.FromArgb(247, 254, 231), BodyBottom = Color.FromArgb(236, 252, 203)
         },
         new AppTheme
         {
@@ -116,6 +135,48 @@ public static class ThemeManager
         },
         new AppTheme
         {
+            Key = "darkblue", Name = "آبی تیره", Dark = true, Swatch = Color.FromArgb(30, 58, 138),
+            Primary = Color.FromArgb(30, 58, 138), PrimaryDark = Color.FromArgb(15, 23, 60), PrimaryLight = Color.FromArgb(96, 165, 250),
+            A1 = Color.FromArgb(96, 165, 250), A2 = Color.FromArgb(59, 130, 246), A3 = Color.FromArgb(129, 140, 248),
+            BodyTop = Color.FromArgb(13, 20, 44), BodyBottom = Color.FromArgb(8, 13, 30), DarkTint = Color.FromArgb(15, 23, 52)
+        },
+        new AppTheme
+        {
+            Key = "navy", Name = "سرمه‌ای", Dark = true, Swatch = Color.FromArgb(22, 38, 77),
+            Primary = Color.FromArgb(30, 48, 102), PrimaryDark = Color.FromArgb(10, 18, 44), PrimaryLight = Color.FromArgb(125, 211, 252),
+            A1 = Color.FromArgb(56, 189, 248), A2 = Color.FromArgb(34, 211, 238), A3 = Color.FromArgb(129, 140, 248),
+            BodyTop = Color.FromArgb(9, 16, 36), BodyBottom = Color.FromArgb(4, 8, 22), DarkTint = Color.FromArgb(11, 20, 42)
+        },
+        new AppTheme
+        {
+            Key = "darkgreen", Name = "سبز تیره", Dark = true, Swatch = Color.FromArgb(21, 94, 56),
+            Primary = Color.FromArgb(21, 94, 56), PrimaryDark = Color.FromArgb(5, 46, 22), PrimaryLight = Color.FromArgb(74, 222, 128),
+            A1 = Color.FromArgb(74, 222, 128), A2 = Color.FromArgb(34, 197, 94), A3 = Color.FromArgb(52, 211, 153),
+            BodyTop = Color.FromArgb(10, 26, 18), BodyBottom = Color.FromArgb(6, 16, 11), DarkTint = Color.FromArgb(10, 28, 20)
+        },
+        new AppTheme
+        {
+            Key = "darkpink", Name = "صورتی تیره", Dark = true, Swatch = Color.FromArgb(157, 23, 77),
+            Primary = Color.FromArgb(157, 23, 77), PrimaryDark = Color.FromArgb(80, 7, 36), PrimaryLight = Color.FromArgb(244, 114, 182),
+            A1 = Color.FromArgb(244, 114, 182), A2 = Color.FromArgb(236, 72, 153), A3 = Color.FromArgb(251, 146, 200),
+            BodyTop = Color.FromArgb(34, 12, 24), BodyBottom = Color.FromArgb(22, 7, 15), DarkTint = Color.FromArgb(36, 14, 26)
+        },
+        new AppTheme
+        {
+            Key = "crimson", Name = "زرشکی", Dark = true, Swatch = Color.FromArgb(153, 27, 27),
+            Primary = Color.FromArgb(153, 27, 27), PrimaryDark = Color.FromArgb(69, 10, 10), PrimaryLight = Color.FromArgb(252, 165, 165),
+            A1 = Color.FromArgb(248, 113, 113), A2 = Color.FromArgb(239, 68, 68), A3 = Color.FromArgb(251, 146, 100),
+            BodyTop = Color.FromArgb(32, 11, 11), BodyBottom = Color.FromArgb(20, 6, 6), DarkTint = Color.FromArgb(36, 13, 13)
+        },
+        new AppTheme
+        {
+            Key = "darkyellow", Name = "زرد تیره", Dark = true, Swatch = Color.FromArgb(133, 77, 14),
+            Primary = Color.FromArgb(133, 77, 14), PrimaryDark = Color.FromArgb(66, 32, 6), PrimaryLight = Color.FromArgb(250, 204, 21),
+            A1 = Color.FromArgb(250, 204, 21), A2 = Color.FromArgb(234, 179, 8), A3 = Color.FromArgb(253, 224, 71),
+            BodyTop = Color.FromArgb(30, 22, 6), BodyBottom = Color.FromArgb(20, 14, 3), DarkTint = Color.FromArgb(34, 26, 8)
+        },
+        new AppTheme
+        {
             Key = "purple", Name = "ارغوانی", Dark = false, Swatch = Color.FromArgb(147, 51, 234),
             Primary = Color.FromArgb(109, 40, 217), PrimaryDark = Color.FromArgb(76, 29, 149), PrimaryLight = Color.FromArgb(167, 139, 250),
             A1 = Color.FromArgb(147, 51, 234), A2 = Color.FromArgb(126, 34, 206), A3 = Color.FromArgb(168, 85, 247),
@@ -125,8 +186,22 @@ public static class ThemeManager
         {
             Key = "orange", Name = "نارنجی", Dark = false, Swatch = Color.FromArgb(234, 88, 12),
             Primary = Color.FromArgb(194, 65, 12), PrimaryDark = Color.FromArgb(124, 45, 18), PrimaryLight = Color.FromArgb(251, 146, 60),
-            A1 = Color.FromArgb(234, 88, 12), A2 = Color.FromArgb(217, 119, 6), A3 = Color.FromArgb(245, 158, 11),
+            A1 = Color.FromArgb(234, 88, 12), A2 = Color.FromArgb(217, 119, 6), A3 = Color.FromArgb(146, 64, 14),
             BodyTop = Color.FromArgb(255, 248, 240), BodyBottom = Color.FromArgb(253, 232, 212)
+        },
+        new AppTheme
+        {
+            Key = "yellow", Name = "زرد", Dark = false, Swatch = Color.FromArgb(250, 204, 21),
+            Primary = Color.FromArgb(161, 98, 7), PrimaryDark = Color.FromArgb(113, 63, 18), PrimaryLight = Color.FromArgb(250, 204, 21),
+            A1 = Color.FromArgb(202, 138, 4), A2 = Color.FromArgb(161, 98, 7), A3 = Color.FromArgb(234, 179, 8),
+            BodyTop = Color.FromArgb(255, 253, 235), BodyBottom = Color.FromArgb(254, 243, 199)
+        },
+        new AppTheme
+        {
+            Key = "pink", Name = "صورتی", Dark = false, Swatch = Color.FromArgb(236, 72, 153),
+            Primary = Color.FromArgb(190, 24, 93), PrimaryDark = Color.FromArgb(131, 24, 67), PrimaryLight = Color.FromArgb(249, 168, 212),
+            A1 = Color.FromArgb(236, 72, 153), A2 = Color.FromArgb(219, 39, 119), A3 = Color.FromArgb(244, 114, 182),
+            BodyTop = Color.FromArgb(255, 245, 250), BodyBottom = Color.FromArgb(252, 231, 243)
         },
         new AppTheme
         {

@@ -28,6 +28,7 @@ public partial class DnsManagerForm : ReaLTaiizor.Forms.MaterialForm
         Text = " ";
 
         MinimumSize = new Size(Width - ClientSize.Width + 684, Height - ClientSize.Height + 686);
+        FormMemory.Restore(this, "manager");
         Icon = Icons.AppIcon(Color.FromArgb(37, 99, 235));
         DoubleBuffered = true;
         SetStyle(ControlStyles.ResizeRedraw, true);
@@ -253,9 +254,7 @@ public partial class DnsManagerForm : ReaLTaiizor.Forms.MaterialForm
     {
         if (_selected == null || !_selected.Entry.IsCustom) return;
         string name = _selected.Entry.Name;
-        if (MessageBox.Show(this, L.F("deleteAsk", name), L.T("deleteTitle"),
-                MessageBoxButtons.YesNo, MessageBoxIcon.Question,
-                MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+        if (!ConfirmForm.Ask(this, L.T("deleteTitle"), L.F("deleteAsk", name))) return;
 
         _custom.RemoveAll(c => c.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
         txtName.Text = txtNote.Text = txtDns1.Text = txtDns2.Text = "";

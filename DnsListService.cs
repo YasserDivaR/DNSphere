@@ -100,6 +100,8 @@ public static class DnsListService
         new DnsEntry { Name = "Quad9",               Primary = "9.9.9.9",        Secondary = "149.112.112.112" },
         new DnsEntry { Name = "OpenDNS",             Primary = "208.67.222.222", Secondary = "208.67.220.220" },
         new DnsEntry { Name = "AdGuard DNS",         Primary = "94.140.14.14",   Secondary = "94.140.15.15" },
+        new DnsEntry { Name = "Control D Gaming",    Primary = "76.76.2.22",     Secondary = "76.76.10.22" },
+
     };
 
     public static List<DnsEntry> LoadLocal()
@@ -119,7 +121,7 @@ public static class DnsListService
     public static async Task<List<DnsEntry>> DownloadAndSaveAsync()
     {
         using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
-        http.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) DNSphere/2026.11");
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) DNSphere/2027.1");
         http.DefaultRequestHeaders.Accept.ParseAdd("text/plain,*/*");
         string text = await http.GetStringAsync(DownloadUrl);
 

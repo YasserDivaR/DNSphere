@@ -12,6 +12,9 @@ public static class Icons
     public const string Settings = "";
     public const string Restore = "";
     public const string Speed = "";
+    public const string Volume = "\uE767";
+    public const string Chart = "\uE9D2";
+    public const string Compare = "\uE8AB";
     public const string Warning = "\uE7BA";
     public const string Info = "\uE946";
     public const string Person = "\uE77B";
@@ -20,6 +23,10 @@ public static class Icons
     public const string Delete = "\uE74D";
     public const string Upload = "\uE898";
     public const string Flush = "\uE74D";
+    public const string Star = "\uE735";
+    public const string List = "\uE8FD";
+    public const string Grid = "\uF0E2";
+    public const string SearchGlyph = "\uE721";
     public const string Download = "";
 
     private static string _family;

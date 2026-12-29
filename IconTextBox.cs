@@ -18,7 +18,7 @@ public class IconTextBox : Control
                  ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
         Size = new Size(260, 48);
 
-        _tb.Font = UiFont.Get(11F);
+        UiFont.Lock(_tb);
 
         _tb.RightToLeft = RightToLeft.Yes;
         _tb.TextAlign = HorizontalAlignment.Right;

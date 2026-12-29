@@ -4,7 +4,7 @@ namespace DNSphere;
 
 public partial class AboutForm : ReaLTaiizor.Forms.MaterialForm
 {
-    private const string AppVersion = "2026.12";
+    private const string AppVersion = "2027.1";
     private const string Slogan = "Ignite Your Network. Discover. Analyze. Optimize.";
     private Action _pinLabels;
 
@@ -86,6 +86,18 @@ public partial class AboutForm : ReaLTaiizor.Forms.MaterialForm
         btnUpdate.Text = _updateUrl == null ? L.T("checkUpdate") : L.T("openDownload");
         lblDev.RightToLeft = L.Rtl ? RightToLeft.Yes : RightToLeft.No;
         lblDesc.RightToLeft = L.Rtl ? RightToLeft.Yes : RightToLeft.No;
+        keys.Title = L.T("keysTitle");
+        keys.Items = new[]
+        {
+            ("Ctrl+F", L.T("keySearch")),
+            ("F5", L.T("keyRefresh")),
+            ("Ctrl+Enter", L.T("keyApply")),
+            ("Ctrl+T", L.T("keyTest")),
+            ("Ctrl+B", L.T("keyBest")),
+            ("Ctrl+L", L.T("keyLang")),
+            ("Esc", L.T("keyEsc")),
+        };
+        keys.Invalidate();
     }
 
     private async void btnUpdate_Click(object sender, EventArgs e)

@@ -13,7 +13,7 @@ public class SearchBox : Control
         SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint |
                  ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
         Size = new Size(190, 36);
-        _tb.Font = UiFont.Get(10F);
+        UiFont.Lock(_tb);
         SyncColors();
         _tb.BackColorChanged += (s, e) => SyncColors();
         _tb.ForeColorChanged += (s, e) => SyncColors();
@@ -32,6 +32,12 @@ public class SearchBox : Control
     }
 
     public string Hint { get; set; } = "";
+
+    public void FocusInput()
+    {
+        _tb.Focus();
+        _tb.SelectAll();
+    }
 
     public void ApplyDirection()
     {

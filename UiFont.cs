@@ -23,6 +23,7 @@ public static class UiFont
     private static readonly PrivateFontCollection PrivateFonts = new();
     private static readonly List<FontFamily> Candidates = new();
     private static FontFamily _family;
+    private static FontFamily _medium;
     private static bool _resolved;
 
     public static bool IsPreferredLoaded { get; private set; }
@@ -64,6 +65,8 @@ public static class UiFont
                                                      && f.IsStyleAvailable(FontStyle.Regular))
                       ?? Candidates.FirstOrDefault(f => f.IsStyleAvailable(FontStyle.Regular))
                       ?? Candidates[0];
+            _medium = Candidates.FirstOrDefault(f => f.Name.Contains("medium", StringComparison.OrdinalIgnoreCase)
+                                                     && f.IsStyleAvailable(FontStyle.Regular));
             IsPreferredLoaded = true;
             return;
         }
@@ -175,13 +178,32 @@ public static class UiFont
 
     public static void DrawTitle(Graphics g, Rectangle bar, string text)
     {
-        using var f = new Font(Get().FontFamily, 11F, FontStyle.Regular);
+        using var f = GetMedium(11F);
         TextRenderer.DrawText(g, text, f, bar, Color.White,
             TextFormatFlags.Right | TextFormatFlags.RightToLeft | TextFormatFlags.VerticalCenter |
             TextFormatFlags.NoPadding | TextFormatFlags.SingleLine);
     }
 
     public const float BaseSize = 10F;
+
+    public static Font GetMedium(float size = BaseSize)
+    {
+        _ = Family;
+        try
+        {
+            if (_medium != null) return new Font(_medium, size, FontStyle.Regular);
+            var fam = Family;
+            return new Font(fam, size, fam.IsStyleAvailable(FontStyle.Bold) ? FontStyle.Bold : FontStyle.Regular);
+        }
+        catch
+        {
+            return Get();
+        }
+    }
+
+    private static bool IsMedium(Control c) => c.Tag is string t && t == "medium";
+
+    public static Font GetFor(Control c) => IsMedium(c) ? GetMedium() : Get();
 
     public static Font Get(float size = BaseSize, FontStyle style = FontStyle.Regular)
     {
@@ -217,6 +239,78 @@ public static class UiFont
         }
     }
 
+    public static void Lock(Control c)
+    {
+        void Fix()
+        {
+            if (!IsOurs(c.Font)) c.Font = Get();
+        }
+        Fix();
+        c.FontChanged += (s, e) => Fix();
+        c.HandleCreated += (s, e) => Fix();
+        c.GotFocus += (s, e) => Fix();
+    }
+
+    public static void ApplyMenu(ToolStrip ts)
+    {
+        ts.Font = Get();
+        ApplyMenuItems(ts.Items);
+    }
+
+    private static void ApplyMenuItems(ToolStripItemCollection items)
+    {
+        string iconFamily = IconFamilyName();
+        foreach (ToolStripItem item in items)
+        {
+            if (item.Font.FontFamily.Name != iconFamily) item.Font = item.Tag is string t && t == "medium" ? GetMedium() : Get();
+            if (item is ToolStripDropDownItem dd)
+            {
+                dd.DropDown.Font = Get();
+                ApplyMenuItems(dd.DropDownItems);
+            }
+        }
+    }
+
+    public static void StyleTip(ToolTip tip)
+    {
+        tip.ShowAlways = true;
+        tip.InitialDelay = 350;
+        tip.ReshowDelay = 120;
+        tip.AutoPopDelay = 9000;
+        tip.OwnerDraw = true;
+        tip.Popup += (s, e) =>
+        {
+            try
+            {
+                string text = e.AssociatedControl == null ? "" : tip.GetToolTip(e.AssociatedControl);
+                using var f = Get();
+                var sz = TextRenderer.MeasureText(text ?? "", f, new Size(360, 0),
+                    TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix);
+                e.ToolTipSize = new Size(Math.Max(40, sz.Width + 18), Math.Max(24, sz.Height + 12));
+            }
+            catch { }
+        };
+        tip.Draw += (s, e) =>
+        {
+            try
+            {
+                var th = ThemeManager.Current;
+                var g = e.Graphics;
+                using (var b = new SolidBrush(th.Surface)) g.FillRectangle(b, e.Bounds);
+                using (var p = new Pen(th.A1)) g.DrawRectangle(p, 0, 0, e.Bounds.Width - 1, e.Bounds.Height - 1);
+                using var f = Get();
+                var fl = TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix | TextFormatFlags.VerticalCenter |
+                         (L.Rtl ? TextFormatFlags.Right | TextFormatFlags.RightToLeft : TextFormatFlags.Left);
+                TextRenderer.DrawText(g, e.ToolTipText, f, new Rectangle(9, 4, e.Bounds.Width - 18, e.Bounds.Height - 8), th.Text, fl);
+            }
+            catch
+            {
+                e.DrawBackground();
+                e.DrawText();
+            }
+        };
+    }
+
     public static void Guard(Control root)
     {
         GuardOne(root);
@@ -246,12 +340,14 @@ public static class UiFont
     private static bool IsOurs(Font f)
     {
         using var want = Get();
-        return f.FontFamily.Name == want.FontFamily.Name && f.Size == want.Size && f.Style == want.Style;
+        using var med = GetMedium();
+        return (f.FontFamily.Name == want.FontFamily.Name && f.Size == want.Size && f.Style == want.Style)
+            || (f.FontFamily.Name == med.FontFamily.Name && f.Size == med.Size && f.Style == med.Style);
     }
 
     private static void Enforce(Control c)
     {
-        if (!IsOurs(c.Font)) c.Font = Get();
+        if (!IsOurs(c.Font)) c.Font = GetFor(c);
     }
 
     private static void ApplyChildren(Control parent)
@@ -260,7 +356,7 @@ public static class UiFont
         {
             if (c is AdapterCard || c is DnsCard || c is IconButton || c is IconTextBox) continue;
 
-            c.Font = Get(c.Font.Size, c.Font.Style);
+            c.Font = GetFor(c);
             ApplyToolStrip(c);
             ApplyChildren(c);
         }

@@ -13,7 +13,9 @@ public static class DnsProbe
 
     private static int _seq;
 
-    public static async Task<long> AverageAsync(string server, int count = 3, int timeoutMs = 2000)
+    public static string CustomDomain { get; set; } = "";
+
+    public static async Task<long> AverageAsync(string server, int count = 3, int timeoutMs = 2000, string domainOverride = null)
     {
         if (!IPAddress.TryParse(server?.Trim(), out var ip) || ip.AddressFamily != AddressFamily.InterNetwork)
             return -1;
@@ -22,7 +24,9 @@ public static class DnsProbe
         int ok = 0;
         for (int i = 0; i < count; i++)
         {
-            string domain = Domains[(Interlocked.Increment(ref _seq) & 0x7FFFFFFF) % Domains.Length];
+            string domain = !string.IsNullOrWhiteSpace(domainOverride) ? domainOverride
+                          : !string.IsNullOrWhiteSpace(CustomDomain) ? CustomDomain
+                          : Domains[(Interlocked.Increment(ref _seq) & 0x7FFFFFFF) % Domains.Length];
             long ms = await QueryOnceAsync(ip, domain, timeoutMs);
             if (ms >= 0)
             {

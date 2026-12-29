@@ -7,9 +7,9 @@ public class AdapterCard : Control
     private bool _selected;
     private bool _hover;
 
-    private readonly Font _fName = UiFont.Get(11F, FontStyle.Bold);
+    private readonly Font _fName = UiFont.GetMedium();
     private readonly Font _fSmall = UiFont.Get(9F);
-    private readonly Font _fStatus = UiFont.Get(9.5F, FontStyle.Bold);
+    private readonly Font _fStatus = UiFont.GetMedium();
     private readonly Font _fIcon = Icons.GetFont(16F);
 
     public AdapterInfo Adapter { get; }
