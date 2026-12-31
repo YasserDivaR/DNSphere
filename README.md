@@ -39,11 +39,24 @@ DNSphere یک نرم‌افزار رایگان و متن‌باز برای وی�
 در ویدئوی زیر بخش‌های اصلی برنامه، کارت‌های شبکه، فهرست DNSها، تست و مقایسه و ابزارهای مدیریت DNS نمایش داده شده‌اند.
 
 </div>
+<p align="center">
+  <a href="https://www.youtube.com/watch?v=0vtmaQld8dY">
+    <img
+      src="https://img.youtube.com/vi/0vtmaQld8dY/maxresdefault.jpg"
+      alt="DNSphere - YouTube Video"
+      width="800"
+    />
+  </a>
+</p>
 
-<video controls width="100%" preload="metadata">
-  <source src="https://dl.yasserdivar.ir/video/DNSphere_Main.mp4" type="video/mp4">
-  مرورگر شما از پخش ویدئو پشتیبانی نمی‌کند.
-</video>
+
+
+<p align="center">
+  <a href="https://dl.yasserdivar.ir/video/DNSphere_Main.mp4">
+    ▶ مشاهده ویدئوی معرفی DNSphere
+  </a>
+</p>
+
 
 <div dir="rtl">
 
@@ -81,10 +94,12 @@ DNSphere تنظیمات متنوعی برای کنترل دقیق رفتار ب�
 
 </div>
 
-<video controls width="100%" preload="metadata">
-  <source src="https://dl.yasserdivar.ir/video/DNSphere_Settings.mp4" type="video/mp4">
-  مرورگر شما از پخش ویدئو پشتیبانی نمی‌کند.
-</video>
+<p align="center">
+  <a href="https://dl.yasserdivar.ir/video/DNSphere_Settings.mp4">
+    ▶ مشاهده آموزش تنظیمات DNSphere
+  </a>
+</p>
+
 
 <div dir="rtl">
 
