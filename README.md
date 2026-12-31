@@ -126,7 +126,7 @@ DNSphere تنظیمات متنوعی برای کنترل دقیق رفتار ب�
 
 - وب‌سایت رسمی و معرفی کامل: [yasserdivar.ir/dnsphere](https://yasserdivar.ir/dnsphere/)
 - دریافت نسخه برنامه: از بخش **Releases** یا فایل‌های منتشرشده در همین مخزن استفاده کنید.
-
+- **دانلود آخرین نسخه DNSphere:** [GitHub Releases](https://github.com/YasserDivaR/DNSphere/releases/)
 ## 📄 مجوز و مشارکت
 
 DNSphere به‌صورت رایگان و متن‌باز منتشر شده است. برای اطلاع از شرایط دقیق استفاده، بازتوزیع و مشارکت، فایل مجوز (License) و دستورالعمل‌های همین مخزن را بررسی کنید.
